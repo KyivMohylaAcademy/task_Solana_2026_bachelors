@@ -20,7 +20,7 @@ describe("resource_manager", () => {
   it("initializes the game config", async () => {
     await program.methods
       .initializeGame(itemPrices)
-      .accounts({
+      .accountsStrict({
         admin: provider.wallet.publicKey,
         gameConfig,
         systemProgram: SystemProgram.programId,
