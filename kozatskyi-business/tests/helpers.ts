@@ -1,0 +1,66 @@
+import * as anchor from "@coral-xyz/anchor";
+import { BN, Program } from "@coral-xyz/anchor";
+import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
+import { TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
+
+import { ResourceManager } from "../target/types/resource_manager";
+
+export const ITEM_PRICES = [new BN(10), new BN(20), new BN(30), new BN(40)];
+type AnchorWalletWithPayer = anchor.Wallet & { payer: Keypair };
+
+export function getGameConfigPda(programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("game_config")],
+    programId
+  )[0];
+}
+
+export async function initializeGameIfNeeded(
+  provider: anchor.AnchorProvider,
+  program: Program<ResourceManager>
+) {
+  const gameConfig = getGameConfigPda(program.programId);
+
+  try {
+    const account = await program.account.gameConfig.fetch(gameConfig);
+    return { gameConfig, account };
+  } catch (_error) {
+    const payer = provider.wallet as AnchorWalletWithPayer;
+    const woodMint = Keypair.generate();
+    const ironMint = Keypair.generate();
+    const goldMint = Keypair.generate();
+    const leatherMint = Keypair.generate();
+    const stoneMint = Keypair.generate();
+    const diamondMint = Keypair.generate();
+    const magicTokenMint = Keypair.generate();
+
+    await program.methods
+      .initializeGame(ITEM_PRICES)
+      .accountsStrict({
+        admin: provider.wallet.publicKey,
+        gameConfig,
+        woodMint: woodMint.publicKey,
+        ironMint: ironMint.publicKey,
+        goldMint: goldMint.publicKey,
+        leatherMint: leatherMint.publicKey,
+        stoneMint: stoneMint.publicKey,
+        diamondMint: diamondMint.publicKey,
+        magicTokenMint: magicTokenMint.publicKey,
+        tokenProgram: TOKEN_2022_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([
+        woodMint,
+        ironMint,
+        goldMint,
+        leatherMint,
+        stoneMint,
+        diamondMint,
+        magicTokenMint,
+      ])
+      .rpc();
+
+    const account = await program.account.gameConfig.fetch(gameConfig);
+    return { gameConfig, account, payer };
+  }
+}

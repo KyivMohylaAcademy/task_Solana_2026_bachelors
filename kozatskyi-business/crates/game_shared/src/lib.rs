@@ -5,6 +5,7 @@ pub const ITEM_COUNT: usize = 4;
 pub const GAME_CONFIG_SEED: &[u8] = b"game_config";
 pub const PLAYER_SEED: &[u8] = b"player";
 pub const SEARCH_COOLDOWN_SECONDS: i64 = 60;
+pub const SEARCH_PROGRAM_ID_STR: &str = "29xzFzcHVF3y1M44psCdP1Wwc4VbjVgtsDg4JkssRYVZ";
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]

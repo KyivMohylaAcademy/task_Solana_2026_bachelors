@@ -1,5 +1,7 @@
 use anchor_lang::prelude::*;
+use anchor_spl::token_interface::TokenInterface;
 use game_shared::{PLAYER_SEED, RESOURCE_COUNT, SEARCH_COOLDOWN_SECONDS};
+use resource_manager::program::ResourceManager;
 
 declare_id!("29xzFzcHVF3y1M44psCdP1Wwc4VbjVgtsDg4JkssRYVZ");
 
@@ -17,18 +19,20 @@ pub mod search {
     }
 
     /// Performs one resource search and updates the cooldown timestamp.
-    pub fn search_resources(ctx: Context<SearchResources>) -> Result<()> {
+    pub fn search_resources<'info>(
+        ctx: Context<'_, '_, '_, 'info, SearchResources<'info>>,
+    ) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        let player = &mut ctx.accounts.player;
+        let previous_search_timestamp = ctx.accounts.player.last_search_timestamp;
 
         require_keys_eq!(
-            player.owner,
+            ctx.accounts.player.owner,
             ctx.accounts.owner.key(),
             SearchError::InvalidPlayerOwner
         );
 
-        if player.last_search_timestamp != 0 {
-            let elapsed = now.saturating_sub(player.last_search_timestamp);
+        if previous_search_timestamp != 0 {
+            let elapsed = now.saturating_sub(previous_search_timestamp);
             require_gte!(
                 elapsed,
                 SEARCH_COOLDOWN_SECONDS,
@@ -37,9 +41,13 @@ pub mod search {
         }
 
         let resources =
-            derive_resource_rolls(&ctx.accounts.owner.key(), now, player.last_search_timestamp);
+            derive_resource_rolls(&ctx.accounts.owner.key(), now, previous_search_timestamp);
 
-        player.last_search_timestamp = now;
+        for resource in resources {
+            mint_resource_for_search(&ctx, resource)?;
+        }
+
+        ctx.accounts.player.last_search_timestamp = now;
 
         emit!(SearchExecuted {
             owner: ctx.accounts.owner.key(),
@@ -75,6 +83,9 @@ pub struct SearchResources<'info> {
         bump = player.bump
     )]
     pub player: Account<'info, Player>,
+    pub game_config: Account<'info, resource_manager::GameConfig>,
+    pub resource_manager_program: Program<'info, ResourceManager>,
+    pub token_program: Interface<'info, TokenInterface>,
 }
 
 /// Stores cooldown state for a player.
@@ -102,6 +113,10 @@ pub enum SearchError {
     InvalidPlayerOwner,
     #[msg("Search cooldown is still active.")]
     SearchCooldownActive,
+    #[msg("A rolled resource id was outside the supported range.")]
+    InvalidRolledResource,
+    #[msg("Search requires six resource mints followed by six token accounts.")]
+    MissingSearchAccounts,
 }
 
 fn derive_resource_rolls(owner: &Pubkey, now: i64, previous_search_timestamp: i64) -> [u8; 3] {
@@ -117,4 +132,45 @@ fn derive_resource_rolls(owner: &Pubkey, now: i64, previous_search_timestamp: i6
     }
 
     resources
+}
+
+fn mint_resource_for_search<'info>(
+    ctx: &Context<'_, '_, '_, 'info, SearchResources<'info>>,
+    resource_kind: u8,
+) -> Result<()> {
+    require!(
+        ctx.remaining_accounts.len() >= RESOURCE_COUNT * 2,
+        SearchError::MissingSearchAccounts
+    );
+    let resource_index = resource_kind as usize;
+    require!(
+        resource_index < RESOURCE_COUNT,
+        SearchError::InvalidRolledResource
+    );
+
+    let resource_mint = ctx.remaining_accounts[resource_index].clone();
+    let recipient_token_account = ctx.remaining_accounts[RESOURCE_COUNT + resource_index].clone();
+
+    let owner_key = ctx.accounts.owner.key();
+    let player_bump = ctx.accounts.player.bump;
+    let signer_seeds: &[&[u8]] = &[PLAYER_SEED, owner_key.as_ref(), &[player_bump]];
+    let cpi_accounts = resource_manager::cpi::accounts::MintResource {
+        caller_authority: ctx.accounts.player.to_account_info(),
+        game_config: ctx.accounts.game_config.to_account_info(),
+        owner: ctx.accounts.owner.to_account_info(),
+        resource_mint,
+        recipient_token_account,
+        token_program: ctx.accounts.token_program.to_account_info(),
+    };
+    let signer = [signer_seeds];
+
+    resource_manager::cpi::mint_resource(
+        CpiContext::new_with_signer(
+            ctx.accounts.resource_manager_program.to_account_info(),
+            cpi_accounts,
+            &signer,
+        ),
+        resource_kind,
+        1,
+    )
 }
