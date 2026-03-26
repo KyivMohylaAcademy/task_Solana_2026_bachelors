@@ -4,6 +4,7 @@ pub const RESOURCE_COUNT: usize = 6;
 pub const ITEM_COUNT: usize = 4;
 pub const GAME_CONFIG_SEED: &[u8] = b"game_config";
 pub const PLAYER_SEED: &[u8] = b"player";
+pub const ITEM_METADATA_SEED: &[u8] = b"item_metadata";
 pub const SEARCH_COOLDOWN_SECONDS: i64 = 60;
 pub const SEARCH_PROGRAM_ID_STR: &str = "29xzFzcHVF3y1M44psCdP1Wwc4VbjVgtsDg4JkssRYVZ";
 
@@ -53,6 +54,46 @@ impl TryFrom<u8> for ItemKind {
             2 => Ok(Self::CharacteristicArmor),
             3 => Ok(Self::BattleBracelet),
             _ => err!(SharedError::InvalidItemKind),
+        }
+    }
+}
+
+impl ItemKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::KozakSabre => "Шабля козака",
+            Self::ElderStaff => "Посох старійшини",
+            Self::CharacteristicArmor => "Броня характерника",
+            Self::BattleBracelet => "Бойовий браслет",
+        }
+    }
+
+    pub fn symbol(self) -> &'static str {
+        match self {
+            Self::KozakSabre => "SABRE",
+            Self::ElderStaff => "STAFF",
+            Self::CharacteristicArmor => "ARMOR",
+            Self::BattleBracelet => "BRACELET",
+        }
+    }
+
+    pub fn uri(self) -> &'static str {
+        match self {
+            Self::KozakSabre => "https://example.com/kozatskyi-business/kozak-sabre.json",
+            Self::ElderStaff => "https://example.com/kozatskyi-business/elder-staff.json",
+            Self::CharacteristicArmor => {
+                "https://example.com/kozatskyi-business/characteristic-armor.json"
+            }
+            Self::BattleBracelet => "https://example.com/kozatskyi-business/battle-bracelet.json",
+        }
+    }
+
+    pub fn recipe(self) -> [u64; RESOURCE_COUNT] {
+        match self {
+            Self::KozakSabre => [1, 3, 0, 1, 0, 0],
+            Self::ElderStaff => [2, 0, 1, 0, 0, 1],
+            Self::CharacteristicArmor => [0, 2, 1, 4, 0, 0],
+            Self::BattleBracelet => [0, 4, 2, 0, 0, 2],
         }
     }
 }

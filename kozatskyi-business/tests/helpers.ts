@@ -1,6 +1,11 @@
 import * as anchor from "@coral-xyz/anchor";
 import { BN, Program } from "@coral-xyz/anchor";
-import { Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
+import {
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+} from "@solana/web3.js";
 import { TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 
 import { ResourceManager } from "../target/types/resource_manager";
@@ -63,4 +68,19 @@ export async function initializeGameIfNeeded(
     const account = await program.account.gameConfig.fetch(gameConfig);
     return { gameConfig, account, payer };
   }
+}
+
+export async function fundWallet(
+  provider: anchor.AnchorProvider,
+  recipient: PublicKey,
+  lamports: number
+) {
+  const tx = new Transaction().add(
+    SystemProgram.transfer({
+      fromPubkey: provider.wallet.publicKey,
+      toPubkey: recipient,
+      lamports,
+    })
+  );
+  await provider.sendAndConfirm(tx);
 }
