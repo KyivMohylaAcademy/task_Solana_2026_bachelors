@@ -1,0 +1,12 @@
+[package]
+name = "game_shared"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = []
+idl-build = []
+
+[dependencies]
+anchor-lang = "0.32.1"
+
