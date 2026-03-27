@@ -43,7 +43,8 @@ describe("marketplace", () => {
   const craftingProgram = anchor.workspace.crafting as Program<Crafting>;
   const itemNftProgram = anchor.workspace.itemNft as Program;
   const magicTokenProgram = anchor.workspace.magicToken as Program<MagicToken>;
-  const marketplaceProgram = anchor.workspace.marketplace as Program<Marketplace>;
+  const marketplaceProgram = anchor.workspace
+    .marketplace as Program<Marketplace>;
 
   it("burns a sold item NFT and pays MagicToken", async () => {
     const { account: gameConfig, gameConfig: gameConfigPda } =
