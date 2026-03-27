@@ -955,6 +955,9 @@ name = "magic_token"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",
+ "anchor-spl",
+ "game_shared",
+ "resource_manager",
 ]
 
 [[package]]
@@ -962,6 +965,11 @@ name = "marketplace"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",
+ "anchor-spl",
+ "game_shared",
+ "item_nft",
+ "magic_token",
+ "resource_manager",
 ]
 
 [[package]]

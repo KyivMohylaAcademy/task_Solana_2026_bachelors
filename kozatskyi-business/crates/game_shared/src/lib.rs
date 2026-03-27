@@ -5,8 +5,12 @@ pub const ITEM_COUNT: usize = 4;
 pub const GAME_CONFIG_SEED: &[u8] = b"game_config";
 pub const PLAYER_SEED: &[u8] = b"player";
 pub const ITEM_METADATA_SEED: &[u8] = b"item_metadata";
+pub const MAGIC_TOKEN_AUTHORITY_SEED: &[u8] = b"magic_token_authority";
+pub const MARKETPLACE_AUTHORITY_SEED: &[u8] = b"marketplace_authority";
 pub const SEARCH_COOLDOWN_SECONDS: i64 = 60;
 pub const SEARCH_PROGRAM_ID_STR: &str = "29xzFzcHVF3y1M44psCdP1Wwc4VbjVgtsDg4JkssRYVZ";
+pub const MAGIC_TOKEN_PROGRAM_ID_STR: &str = "HJp4Mdz6KSffVHLFVppmAX4EmRni7YFWrMxVpp1b6E3B";
+pub const MARKETPLACE_PROGRAM_ID_STR: &str = "9V4twoe4BPyb7k6DbmfvMG9V2h6dLWZ7wngxos2pXj2";
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]

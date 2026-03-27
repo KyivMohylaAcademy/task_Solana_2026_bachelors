@@ -7,6 +7,7 @@ import { getMint, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import { ResourceManager } from "../target/types/resource_manager";
 import {
   getGameConfigPda,
+  getMagicTokenAuthorityPda,
   initializeGameIfNeeded,
   ITEM_PRICES,
 } from "./helpers";
@@ -44,7 +45,18 @@ describe("resource_manager", () => {
       undefined,
       TOKEN_2022_PROGRAM_ID
     );
+    const magicMint = await getMint(
+      provider.connection,
+      account.magicTokenMint,
+      undefined,
+      TOKEN_2022_PROGRAM_ID
+    );
     assert.equal(woodMint.decimals, 0);
     assert.isTrue(woodMint.mintAuthority?.equals(gameConfig) ?? false);
+    assert.isTrue(
+      magicMint.mintAuthority?.equals(
+        getMagicTokenAuthorityPda(anchor.workspace.magicToken.programId)
+      ) ?? false
+    );
   });
 });

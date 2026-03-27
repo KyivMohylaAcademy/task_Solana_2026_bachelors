@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use anchor_lang::prelude::*;
 use anchor_spl::{
     associated_token::AssociatedToken,
@@ -5,9 +7,11 @@ use anchor_spl::{
         create_master_edition_v3, create_metadata_accounts_v3, mpl_token_metadata::types::DataV2,
         CreateMasterEditionV3, CreateMetadataAccountsV3, Metadata,
     },
-    token::{mint_to, Mint, MintTo, Token, TokenAccount},
+    token::{burn, mint_to, Burn, Mint, MintTo, Token, TokenAccount},
 };
-use game_shared::{ItemKind, ITEM_METADATA_SEED};
+use game_shared::{
+    ItemKind, ITEM_METADATA_SEED, MARKETPLACE_AUTHORITY_SEED, MARKETPLACE_PROGRAM_ID_STR,
+};
 
 declare_id!("93UReHmSA8sczSP1wjAPniSNuYkjErNaPxj1jkNbdfgU");
 
@@ -94,6 +98,59 @@ pub mod item_nft {
 
         Ok(())
     }
+
+    /// Burns an item NFT only when the request is routed through the marketplace program.
+    pub fn burn_item(ctx: Context<BurnItem>) -> Result<()> {
+        let marketplace_program_id = Pubkey::from_str(MARKETPLACE_PROGRAM_ID_STR)
+            .map_err(|_| error!(ItemNftError::UnauthorizedBurnCaller))?;
+        let expected_marketplace_authority =
+            Pubkey::find_program_address(&[MARKETPLACE_AUTHORITY_SEED], &marketplace_program_id).0;
+        require!(
+            ctx.accounts.caller_authority.is_signer,
+            ItemNftError::UnauthorizedBurnCaller
+        );
+        require_keys_eq!(
+            ctx.accounts.caller_authority.key(),
+            expected_marketplace_authority,
+            ItemNftError::UnauthorizedBurnCaller
+        );
+        require_keys_eq!(
+            ctx.accounts.item_metadata.mint,
+            ctx.accounts.item_mint.key(),
+            ItemNftError::InvalidItemMint
+        );
+        require_keys_eq!(
+            ctx.accounts.owner_token_account.mint,
+            ctx.accounts.item_mint.key(),
+            ItemNftError::InvalidOwnerTokenAccount
+        );
+        require_keys_eq!(
+            ctx.accounts.owner_token_account.owner,
+            ctx.accounts.owner.key(),
+            ItemNftError::InvalidOwnerTokenAccount
+        );
+        require_gte!(
+            ctx.accounts.owner_token_account.amount,
+            1,
+            ItemNftError::MissingOwnedItem
+        );
+
+        burn(
+            CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                Burn {
+                    from: ctx.accounts.owner_token_account.to_account_info(),
+                    mint: ctx.accounts.item_mint.to_account_info(),
+                    authority: ctx.accounts.owner.to_account_info(),
+                },
+            ),
+            1,
+        )?;
+
+        ctx.accounts.item_metadata.owner = Pubkey::default();
+
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
@@ -132,6 +189,24 @@ pub struct CreateItem<'info> {
     pub rent: Sysvar<'info, Rent>,
 }
 
+#[derive(Accounts)]
+pub struct BurnItem<'info> {
+    pub caller_authority: Signer<'info>,
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [ITEM_METADATA_SEED, item_mint.key().as_ref()],
+        bump = item_metadata.bump
+    )]
+    pub item_metadata: Account<'info, ItemMetadata>,
+    #[account(mut)]
+    pub item_mint: Account<'info, Mint>,
+    #[account(mut)]
+    pub owner_token_account: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+}
+
 /// Stores the on-chain linkage between a crafted item and its NFT mint.
 #[account]
 pub struct ItemMetadata {
@@ -143,4 +218,16 @@ pub struct ItemMetadata {
 
 impl ItemMetadata {
     pub const SPACE: usize = 8 + 1 + 32 + 32 + 1;
+}
+
+#[error_code]
+pub enum ItemNftError {
+    #[msg("Only the marketplace program may burn item NFTs.")]
+    UnauthorizedBurnCaller,
+    #[msg("The supplied item mint does not match item metadata.")]
+    InvalidItemMint,
+    #[msg("The supplied owner token account does not match the NFT owner or mint.")]
+    InvalidOwnerTokenAccount,
+    #[msg("The owner does not hold the item NFT.")]
+    MissingOwnedItem,
 }

@@ -2,7 +2,6 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { assert } from "chai";
 import {
-  createAssociatedTokenAccountIdempotent,
   getAccount,
   getAssociatedTokenAddressSync,
   getMint,
@@ -14,7 +13,11 @@ import {
 import { Crafting } from "../target/types/crafting";
 import { ResourceManager } from "../target/types/resource_manager";
 import { Search } from "../target/types/search";
-import { fundWallet, initializeGameIfNeeded } from "./helpers";
+import {
+  createAtaAllowAlreadyProcessed,
+  fundWallet,
+  initializeGameIfNeeded,
+} from "./helpers";
 import {
   getItemMetadataPda,
   getMasterEditionPda,
@@ -42,12 +45,11 @@ describe("crafting", () => {
 
     const crafterTokenAccounts = await Promise.all(
       gameConfig.resourceMints.map((mint) =>
-        createAssociatedTokenAccountIdempotent(
-          provider.connection,
+        createAtaAllowAlreadyProcessed(
+          provider,
           payer.payer,
           mint,
           provider.wallet.publicKey,
-          undefined,
           TOKEN_2022_PROGRAM_ID
         )
       )
@@ -86,6 +88,11 @@ describe("crafting", () => {
 
     await craftingProgram.methods
       .craftItem(0)
+      .preInstructions([
+        anchor.web3.ComputeBudgetProgram.setComputeUnitLimit({
+          units: 400_000,
+        }),
+      ])
       .accountsStrict({
         owner: provider.wallet.publicKey,
         gameConfig: gameConfigPda,
@@ -193,12 +200,11 @@ async function gatherRecipeResources(
 
     const searcherTokenAccounts = await Promise.all(
       resourceMints.map((mint) =>
-        createAssociatedTokenAccountIdempotent(
-          provider.connection,
+        createAtaAllowAlreadyProcessed(
+          provider,
           (provider.wallet as AnchorWalletWithPayer).payer,
           mint,
           searcher.publicKey,
-          undefined,
           TOKEN_2022_PROGRAM_ID
         )
       )

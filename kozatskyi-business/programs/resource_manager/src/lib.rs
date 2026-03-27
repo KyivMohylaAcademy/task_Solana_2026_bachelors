@@ -3,7 +3,8 @@ use std::str::FromStr;
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{mint_to, Mint, MintTo, TokenAccount, TokenInterface};
 use game_shared::{
-    ResourceKind, GAME_CONFIG_SEED, ITEM_COUNT, RESOURCE_COUNT, SEARCH_PROGRAM_ID_STR,
+    ResourceKind, GAME_CONFIG_SEED, ITEM_COUNT, MAGIC_TOKEN_AUTHORITY_SEED,
+    MAGIC_TOKEN_PROGRAM_ID_STR, RESOURCE_COUNT, SEARCH_PROGRAM_ID_STR,
 };
 
 declare_id!("2kwm1SqyZQqLyhnV6e9aFjBuf2xHorfWwKeszfq3Q2W5");
@@ -17,6 +18,14 @@ pub mod resource_manager {
         ctx: Context<InitializeGame>,
         item_prices: [u64; ITEM_COUNT],
     ) -> Result<()> {
+        let expected_magic_token_program = Pubkey::from_str(MAGIC_TOKEN_PROGRAM_ID_STR)
+            .map_err(|_| error!(ResourceManagerError::InvalidMagicTokenProgram))?;
+        require_keys_eq!(
+            ctx.accounts.magic_token_program.key(),
+            expected_magic_token_program,
+            ResourceManagerError::InvalidMagicTokenProgram
+        );
+
         let game_config = &mut ctx.accounts.game_config;
         game_config.admin = ctx.accounts.admin.key();
         game_config.resource_mints = [
@@ -172,11 +181,20 @@ pub struct InitializeGame<'info> {
         init,
         payer = admin,
         mint::decimals = 0,
-        mint::authority = game_config,
-        mint::freeze_authority = game_config,
+        mint::authority = magic_token_authority,
+        mint::freeze_authority = magic_token_authority,
         mint::token_program = token_program
     )]
     pub magic_token_mint: InterfaceAccount<'info, Mint>,
+    /// CHECK: PDA authority validated by seeds and the configured magic token program.
+    #[account(
+        seeds = [MAGIC_TOKEN_AUTHORITY_SEED],
+        bump,
+        seeds::program = magic_token_program.key()
+    )]
+    pub magic_token_authority: UncheckedAccount<'info>,
+    /// CHECK: Program id validated in the instruction handler.
+    pub magic_token_program: UncheckedAccount<'info>,
     pub token_program: Interface<'info, TokenInterface>,
     pub system_program: Program<'info, System>,
 }
@@ -214,6 +232,8 @@ impl GameConfig {
 
 #[error_code]
 pub enum ResourceManagerError {
+    #[msg("The supplied magic token program id is invalid.")]
+    InvalidMagicTokenProgram,
     #[msg("Only an authorized game program may mint resources.")]
     UnauthorizedMintCaller,
     #[msg("The supplied mint does not match the requested resource kind.")]

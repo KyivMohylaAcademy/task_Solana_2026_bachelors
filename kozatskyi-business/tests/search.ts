@@ -2,15 +2,15 @@ import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
 import { assert } from "chai";
 import { AccountMeta } from "@solana/web3.js";
-import {
-  createAssociatedTokenAccountIdempotent,
-  getAccount,
-  TOKEN_2022_PROGRAM_ID,
-} from "@solana/spl-token";
+import { getAccount, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 
 import { ResourceManager } from "../target/types/resource_manager";
 import { Search } from "../target/types/search";
-import { initializeGameIfNeeded } from "./helpers";
+import {
+  allowAlreadyProcessed,
+  createAtaAllowAlreadyProcessed,
+  initializeGameIfNeeded,
+} from "./helpers";
 
 type AnchorWalletWithPayer = anchor.Wallet & { payer: anchor.web3.Keypair };
 
@@ -50,12 +50,11 @@ describe("search", () => {
 
     const tokenAccounts = await Promise.all(
       gameConfig.resourceMints.map((mint) =>
-        createAssociatedTokenAccountIdempotent(
-          provider.connection,
+        createAtaAllowAlreadyProcessed(
+          provider,
           payer.payer,
           mint,
           provider.wallet.publicKey,
-          undefined,
           TOKEN_2022_PROGRAM_ID
         )
       )
@@ -84,17 +83,19 @@ describe("search", () => {
       })),
     ];
 
-    await program.methods
-      .searchResources()
-      .accountsStrict({
-        owner: provider.wallet.publicKey,
-        player: playerPda,
-        gameConfig: gameConfigPda,
-        resourceManagerProgram: resourceManagerProgram.programId,
-        tokenProgram: TOKEN_2022_PROGRAM_ID,
-      })
-      .remainingAccounts(remainingAccounts)
-      .rpc();
+    await allowAlreadyProcessed(
+      program.methods
+        .searchResources()
+        .accountsStrict({
+          owner: provider.wallet.publicKey,
+          player: playerPda,
+          gameConfig: gameConfigPda,
+          resourceManagerProgram: resourceManagerProgram.programId,
+          tokenProgram: TOKEN_2022_PROGRAM_ID,
+        })
+        .remainingAccounts(remainingAccounts)
+        .rpc()
+    );
 
     const player = await program.account.player.fetch(playerPda);
     assert.isAbove(player.lastSearchTimestamp.toNumber(), 0);

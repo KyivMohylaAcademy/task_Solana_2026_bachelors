@@ -6,7 +6,11 @@ import {
   SystemProgram,
   Transaction,
 } from "@solana/web3.js";
-import { TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
+import {
+  createAssociatedTokenAccountIdempotent,
+  getAssociatedTokenAddressSync,
+  TOKEN_2022_PROGRAM_ID,
+} from "@solana/spl-token";
 
 import { ResourceManager } from "../target/types/resource_manager";
 
@@ -16,6 +20,20 @@ type AnchorWalletWithPayer = anchor.Wallet & { payer: Keypair };
 export function getGameConfigPda(programId: PublicKey): PublicKey {
   return PublicKey.findProgramAddressSync(
     [Buffer.from("game_config")],
+    programId
+  )[0];
+}
+
+export function getMagicTokenAuthorityPda(programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("magic_token_authority")],
+    programId
+  )[0];
+}
+
+export function getMarketplaceAuthorityPda(programId: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("marketplace_authority")],
     programId
   )[0];
 }
@@ -38,6 +56,10 @@ export async function initializeGameIfNeeded(
     const stoneMint = Keypair.generate();
     const diamondMint = Keypair.generate();
     const magicTokenMint = Keypair.generate();
+    const magicTokenProgram = anchor.workspace.magicToken as Program;
+    const magicTokenAuthority = getMagicTokenAuthorityPda(
+      magicTokenProgram.programId
+    );
 
     await program.methods
       .initializeGame(ITEM_PRICES)
@@ -51,6 +73,8 @@ export async function initializeGameIfNeeded(
         stoneMint: stoneMint.publicKey,
         diamondMint: diamondMint.publicKey,
         magicTokenMint: magicTokenMint.publicKey,
+        magicTokenAuthority,
+        magicTokenProgram: magicTokenProgram.programId,
         tokenProgram: TOKEN_2022_PROGRAM_ID,
         systemProgram: SystemProgram.programId,
       })
@@ -83,4 +107,41 @@ export async function fundWallet(
     })
   );
   await provider.sendAndConfirm(tx);
+}
+
+export async function allowAlreadyProcessed(
+  transactionPromise: Promise<unknown>
+) {
+  try {
+    await transactionPromise;
+  } catch (error) {
+    if (`${error}`.includes("already been processed")) {
+      return;
+    }
+
+    throw error;
+  }
+}
+
+export async function createAtaAllowAlreadyProcessed(
+  provider: anchor.AnchorProvider,
+  payer: Keypair,
+  mint: PublicKey,
+  owner: PublicKey,
+  tokenProgramId = TOKEN_2022_PROGRAM_ID
+) {
+  const ata = getAssociatedTokenAddressSync(mint, owner, false, tokenProgramId);
+
+  await allowAlreadyProcessed(
+    createAssociatedTokenAccountIdempotent(
+      provider.connection,
+      payer,
+      mint,
+      owner,
+      undefined,
+      tokenProgramId
+    )
+  );
+
+  return ata;
 }
