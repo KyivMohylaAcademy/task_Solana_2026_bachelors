@@ -41,6 +41,12 @@ export const RESOURCE_NAMES = [
   "diamond",
 ];
 export const DEFAULT_ITEM_PRICES = [10, 20, 30, 40];
+export const ITEM_RECIPES = [
+  [1, 3, 0, 1, 0, 0],
+  [2, 0, 1, 0, 0, 1],
+  [0, 2, 1, 4, 0, 0],
+  [0, 4, 2, 0, 0, 2],
+];
 export const TOKEN_METADATA_PROGRAM_ID = new PublicKey(
   "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
 );
@@ -350,6 +356,58 @@ export async function fetchGameConfig(programs: LoadedPrograms): Promise<{
   return { address: gameConfig, account };
 }
 
+export async function initializeGameIfNeeded(
+  provider: anchor.AnchorProvider,
+  programs: LoadedPrograms,
+  itemPrices = DEFAULT_ITEM_PRICES
+) {
+  try {
+    return await fetchGameConfig(programs);
+  } catch (_error) {
+    const gameConfig = getGameConfigPda(programs.resourceManager.programId);
+    const woodMint = Keypair.generate();
+    const ironMint = Keypair.generate();
+    const goldMint = Keypair.generate();
+    const leatherMint = Keypair.generate();
+    const stoneMint = Keypair.generate();
+    const diamondMint = Keypair.generate();
+    const magicTokenMint = Keypair.generate();
+    const magicTokenAuthority = getMagicTokenAuthorityPda(
+      programs.magicToken.programId
+    );
+
+    await programs.resourceManager.methods
+      .initializeGame(itemPrices.map((value) => new BN(value)))
+      .accountsStrict({
+        admin: provider.wallet.publicKey,
+        gameConfig,
+        woodMint: woodMint.publicKey,
+        ironMint: ironMint.publicKey,
+        goldMint: goldMint.publicKey,
+        leatherMint: leatherMint.publicKey,
+        stoneMint: stoneMint.publicKey,
+        diamondMint: diamondMint.publicKey,
+        magicTokenMint: magicTokenMint.publicKey,
+        magicTokenAuthority,
+        magicTokenProgram: programs.magicToken.programId,
+        tokenProgram: TOKEN_2022_PROGRAM_ID,
+        systemProgram: anchor.web3.SystemProgram.programId,
+      })
+      .signers([
+        woodMint,
+        ironMint,
+        goldMint,
+        leatherMint,
+        stoneMint,
+        diamondMint,
+        magicTokenMint,
+      ])
+      .rpc();
+
+    return await fetchGameConfig(programs);
+  }
+}
+
 export async function ensurePlayer(
   programs: LoadedPrograms,
   provider: anchor.AnchorProvider
@@ -362,19 +420,41 @@ export async function ensurePlayer(
   try {
     await programs.search.account.player.fetch(player);
   } catch (_error) {
-    await allowAlreadyProcessed(
-      programs.search.methods
-        .initializePlayer()
-        .accountsStrict({
-          owner: provider.wallet.publicKey,
-          player,
-          systemProgram: anchor.web3.SystemProgram.programId,
-        })
-        .rpc()
+    await initializePlayerForSigner(
+      programs,
+      provider,
+      (provider.wallet as anchor.Wallet).payer
     );
   }
 
   return player;
+}
+
+export async function initializePlayerForSigner(
+  programs: LoadedPrograms,
+  provider: anchor.AnchorProvider,
+  signer: Keypair
+) {
+  const player = getPlayerPda(signer.publicKey, programs.search.programId);
+
+  try {
+    await programs.search.account.player.fetch(player);
+    return player;
+  } catch (_error) {
+    await allowAlreadyProcessed(
+      programs.search.methods
+        .initializePlayer()
+        .accountsStrict({
+          owner: signer.publicKey,
+          player,
+          systemProgram: anchor.web3.SystemProgram.programId,
+        })
+        .signers([signer])
+        .rpc()
+    );
+
+    return player;
+  }
 }
 
 export async function ensureResourceAccounts(
@@ -419,4 +499,20 @@ export async function fetchBalances(
 
 export function printKeyValue(label: string, value: string | number | BN) {
   console.log(`${label}: ${value.toString()}`);
+}
+
+export async function fundWallet(
+  provider: anchor.AnchorProvider,
+  recipient: PublicKey,
+  lamports: number
+) {
+  const tx = new anchor.web3.Transaction().add(
+    anchor.web3.SystemProgram.transfer({
+      fromPubkey: provider.wallet.publicKey,
+      toPubkey: recipient,
+      lamports,
+    })
+  );
+
+  await allowAlreadyProcessed(provider.sendAndConfirm(tx));
 }

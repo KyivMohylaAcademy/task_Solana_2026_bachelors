@@ -7,6 +7,7 @@
     "script:search": "ts-node --transpile-only scripts/search.ts",
     "script:craft": "ts-node --transpile-only scripts/craft.ts",
     "script:sell-item": "ts-node --transpile-only scripts/sell-item.ts",
+    "script:demo-flow": "ts-node --transpile-only scripts/demo-flow.ts",
     "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
     "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check"
   },
