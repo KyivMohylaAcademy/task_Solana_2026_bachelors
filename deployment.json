@@ -1,0 +1,27 @@
+{
+  "cluster": "devnet",
+  "deployedAt": "2026-03-28T20:55:31.699Z",
+  "deployer": "5iGjgn3QXYovThv5qpWZgg51BvLkQPVXCY9TpgScXChz",
+  "programs": {
+    "resource_manager": "4SxPgxzR1mTMQT7VqdDk5mPCbmKCfxAxuUJfUaNsyh8r",
+    "magic_token": "4MGhJ2PJgrf11FRNFUvXizHe7xEVB8LsMNAFiVCiEhRq",
+    "search": "GsTsa2bguXRYnEioRy3ivBsiQTT3GG7XgEnT1E8uh8R1",
+    "crafting": "2uk78X9roQEfCdDyiA3YEt7YjwkcVrMth8LCCcxV3smT",
+    "marketplace": "BDKrQMuweGYVutuuvJ14yVicQfPNb6h8BmwfuNHJY8EB",
+    "item_nft": "2ru3iCQDue1wkFsctpsvJ71ZxWtf76exdiyWMy7yoKWr"
+  },
+  "mints": {
+    "WOOD": "EvSDC99XvFiWwscPRShQFXV7WuCpqcHCf7LocNSAf9DT",
+    "IRON": "EkAfe65SiwSTijr63ei4bvRvuLhU9GBjB3suXP1vHmEN",
+    "GOLD": "EDmjzcEkFD9FR7T7UmEMuhNCekMsgAMinrYGSCAWFbkU",
+    "LEATHER": "8t1M4CXy3EEChJcgywMipcwNoGXRM8FJjKC8Kx1UHdLR",
+    "STONE": "6xffYAV5jti3MygXYdPdi3K4oeeE2HymEyWsf4jdYU4V",
+    "DIAMOND": "8mqm47pF5eBFT4AVyvSnhYBmcUn4vtoUijFRMyffZ3UF",
+    "MAGIC": "88dmh79GaKxEr8DPswmZJfMjedBZXdg8ecifthk3ZEco"
+  },
+  "pdas": {
+    "gameConfig": "GJnCJ5HrYL9L9T5JFDEB4CmsnZyMVJMXFKTVPv5BRdbv",
+    "mintAuthority": "BBes846M2ci7qRYbeyi9R9ypwD8QGTvXd1TQWgxAsdp4",
+    "magicMintAuth": "AsDXxuCdCkkSrnztZ1P1KhK7YzHzcgmwUKZpR8UzBmeM"
+  }
+}

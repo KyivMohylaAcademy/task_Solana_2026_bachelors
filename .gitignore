@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Anchor / Solana build artifacts
+target/
+.anchor/
+test-ledger/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
