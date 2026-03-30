@@ -6,7 +6,7 @@ pub mod state;
 
 use instructions::*;
 
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+declare_id!("FsLyXLCsbzZBtcXxgLHxDrEGsb1sUe1XGMnX2rwovbgd");
 
 /// Програма керування базовими ресурсами гри.
 /// Відповідає за створення mint-акаунтів, мінт і спалення ресурсів у форматі Token-2022.

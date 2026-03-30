@@ -6,7 +6,7 @@ pub mod recipes;
 
 use instructions::*;
 
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnW");
+declare_id!("DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N");
 
 /// Програма крафту предметів гри «Козацький бізнес».
 /// Перевіряє рецепт, спалює потрібні ресурси та ініціює мінт NFT-предмета.

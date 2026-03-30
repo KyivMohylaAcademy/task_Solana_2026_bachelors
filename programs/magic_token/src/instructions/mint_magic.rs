@@ -6,7 +6,7 @@ use crate::errors::MagicTokenError;
 
 /// Мінтить `MagicToken` продавцю після успішного продажу на маркетплейсі.
 pub fn handler(ctx: Context<MintMagicToken>, amount: u64) -> Result<()> {
-    let marketplace_program_id = Pubkey::from_str("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnX")
+    let marketplace_program_id = Pubkey::from_str("B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG")
         .expect("valid marketplace program id");
     let (expected_marketplace_authority, _) =
         Pubkey::find_program_address(&[b"marketplace_authority"], &marketplace_program_id);
@@ -52,7 +52,7 @@ pub fn handler(ctx: Context<MintMagicToken>, amount: u64) -> Result<()> {
 /// Акаунти інструкції `mint_magic_token`.
 #[derive(Accounts)]
 pub struct MintMagicToken<'info> {
-    /// CHECK: Десеріалізується в обробнику як Token-2022 mint.
+    /// CHECK: В обробнику десеріалізується як mint SPL Token-2022.
     #[account(
         mut,
         seeds = [b"magic_mint"],
@@ -60,19 +60,20 @@ pub struct MintMagicToken<'info> {
     )]
     pub magic_mint: UncheckedAccount<'info>,
 
-    /// CHECK: Десеріалізується в обробнику як Token-2022 token account.
+    /// CHECK: В обробнику десеріалізується як токен-акаунт SPL Token-2022.
     #[account(mut)]
     pub token_account: UncheckedAccount<'info>,
 
-    /// CHECK: PDA mint authority, яким керує ця програма.
+    /// CHECK: PDA цієї програми з правом мінту `MagicToken`.
     #[account(
         seeds = [b"magic_authority"],
         bump
     )]
     pub magic_authority: UncheckedAccount<'info>,
 
-    /// PDA authority маркетплейсу, який має підписати CPI.
+    /// Підписант від маркетплейсу, який авторизує мінт винагороди.
     pub marketplace_authority: Signer<'info>,
 
+    /// Програма SPL Token-2022.
     pub token_program: Program<'info, Token2022>,
 }

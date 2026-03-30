@@ -1,27 +1,25 @@
 [toolchain]
-anchor_version = "0.30.1"
-solana_version = "1.18.26"
+anchor_version = "0.32.1"
+solana_version = "2.1.6"
 
 [features]
 resolution = true
 skip-lint = false
 
 [programs.localnet]
-resource_manager = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
-magic_token = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnT"
-search = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnU"
-item_nft = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnV"
-crafting = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnW"
-marketplace = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnX"
-
+crafting = "DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N"
+item_nft = "4cM5Hh3fDBie6zbs4CdM5zMmY9mR4V5DysU2tA82uNYT"
+magic_token = "GJ8d58qKYkEwgaHcGUYJRJaZmnh8TswoVMdCeHTwgZ5R"
+marketplace = "B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG"
+resource_manager = "FsLyXLCsbzZBtcXxgLHxDrEGsb1sUe1XGMnX2rwovbgd"
+search = "E2dxiFTvhxVK5DdxieeNPh14EfYmBE2vCwkehkHtzUEC"
 [programs.devnet]
-resource_manager = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS"
-magic_token = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnT"
-search = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnU"
-item_nft = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnV"
-crafting = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnW"
-marketplace = "Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnX"
-
+crafting = "DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N"
+item_nft = "4cM5Hh3fDBie6zbs4CdM5zMmY9mR4V5DysU2tA82uNYT"
+magic_token = "GJ8d58qKYkEwgaHcGUYJRJaZmnh8TswoVMdCeHTwgZ5R"
+marketplace = "B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG"
+resource_manager = "FsLyXLCsbzZBtcXxgLHxDrEGsb1sUe1XGMnX2rwovbgd"
+search = "E2dxiFTvhxVK5DdxieeNPh14EfYmBE2vCwkehkHtzUEC"
 [registry]
 url = "https://api.apr.dev"
 
@@ -30,4 +28,4 @@ cluster = "Localnet"
 wallet = "./wallets/localnet-admin.json"
 
 [scripts]
-test = "cmd.exe /c node scripts/run-tests.cjs"
+test = "powershell.exe -ExecutionPolicy Bypass -File ./scripts/run-tests-wsl.ps1"

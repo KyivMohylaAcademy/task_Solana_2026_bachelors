@@ -15,7 +15,7 @@ use std::str::FromStr;
 use crate::errors::ItemNftError;
 use crate::state::*;
 
-/// Мінтить унікальний NFT-предмет.
+/// Мінтить NFT-предмет і записує його ончейн-метадані.
 /// Викликається лише через CPI з програми `crafting`.
 pub fn handler(ctx: Context<MintItem>, item_type: u8) -> Result<()> {
     msg!("mint_item: start");
@@ -24,7 +24,7 @@ pub fn handler(ctx: Context<MintItem>, item_type: u8) -> Result<()> {
         ItemNftError::InvalidItemType
     );
 
-    let crafting_program_id = Pubkey::from_str("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnW")
+    let crafting_program_id = Pubkey::from_str("DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N")
         .expect("valid crafting program id");
     let (expected_crafting_authority, _) =
         Pubkey::find_program_address(&[b"crafting_authority"], &crafting_program_id);
@@ -119,15 +119,17 @@ pub fn handler(ctx: Context<MintItem>, item_type: u8) -> Result<()> {
 #[derive(Accounts)]
 #[instruction(item_type: u8)]
 pub struct MintItem<'info> {
+    /// Платник, який оплачує створення NFT та супутніх акаунтів.
     #[account(mut)]
     pub payer: Signer<'info>,
 
-    /// CHECK: Власником змінтованого NFT може бути будь-який акаунт.
+    /// CHECK: Власником NFT може бути будь-який акаунт.
     pub owner: UncheckedAccount<'info>,
 
-    /// PDA authority програми `crafting`, який має підписати CPI.
+    /// PDA програми `crafting`, який підписує CPI.
     pub crafting_authority: Signer<'info>,
 
+    /// Новий mint-акаунт NFT-предмета.
     #[account(
         init,
         payer = payer,
@@ -137,6 +139,7 @@ pub struct MintItem<'info> {
     )]
     pub nft_mint: Box<Account<'info, Mint>>,
 
+    /// ATA власника для отримання змінтованого NFT.
     #[account(
         init_if_needed,
         payer = payer,
@@ -145,7 +148,7 @@ pub struct MintItem<'info> {
     )]
     pub nft_token_account: Box<Account<'info, TokenAccount>>,
 
-    /// CHECK: PDA authority, яким керує ця програма.
+    /// CHECK: PDA цієї програми з правом мінту NFT.
     #[account(
         seeds = [NFT_AUTHORITY_SEED],
         bump
@@ -159,6 +162,7 @@ pub struct MintItem<'info> {
         seeds = [ITEM_METADATA_SEED, nft_mint.key().as_ref()],
         bump
     )]
+    /// Ончейн-метадані предмета, що створюються разом з NFT.
     pub item_metadata: Box<Account<'info, ItemMetadata>>,
 
     /// CHECK: PDA metadata, який створює програма Metaplex.
@@ -173,8 +177,12 @@ pub struct MintItem<'info> {
     #[account(address = mpl_token_metadata::ID)]
     pub mpl_token_metadata_program: UncheckedAccount<'info>,
 
+    /// Програма SPL Token для мінту NFT.
     pub token_program: Program<'info, Token>,
+    /// Програма ATA для створення токен-акаунта власника.
     pub associated_token_program: Program<'info, AssociatedToken>,
+    /// Системна програма для створення акаунтів.
     pub system_program: Program<'info, System>,
+    /// `Rent` sysvar, який використовує Metaplex під час створення метаданих.
     pub rent: Sysvar<'info, Rent>,
 }

@@ -8,10 +8,10 @@ use std::str::FromStr;
 use crate::errors::ItemNftError;
 use crate::state::*;
 
-/// Спалює NFT-предмет.
+/// Спалює NFT-предмет і закриває пов'язаний `ItemMetadata`.
 /// Викликається лише через CPI з програми `marketplace`.
 pub fn handler(ctx: Context<BurnItem>) -> Result<()> {
-    let marketplace_program_id = Pubkey::from_str("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnX")
+    let marketplace_program_id = Pubkey::from_str("B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG")
         .expect("valid marketplace program id");
     let (expected_marketplace_authority, _) =
         Pubkey::find_program_address(&[b"marketplace_authority"], &marketplace_program_id);
@@ -71,10 +71,11 @@ pub fn handler(ctx: Context<BurnItem>) -> Result<()> {
 /// Акаунти інструкції `burn_item`.
 #[derive(Accounts)]
 pub struct BurnItem<'info> {
-    /// CHECK: Отримує повернення rent після закриття акаунта `item_metadata`.
+    /// CHECK: Отримує rent після закриття акаунта `item_metadata`.
     #[account(mut)]
     pub refund_receiver: UncheckedAccount<'info>,
 
+    /// Підписант від маркетплейсу, який авторизує спалення.
     pub marketplace_authority: Signer<'info>,
 
     /// CHECK: Валідність mint перевіряє Metaplex під час burn.
@@ -109,9 +110,10 @@ pub struct BurnItem<'info> {
     #[account(address = anchor_lang::solana_program::sysvar::instructions::id())]
     pub sysvar_instructions: UncheckedAccount<'info>,
 
-    /// CHECK: Канонічна адреса SPL Token program.
+    /// CHECK: Канонічна адреса програми SPL Token.
     #[account(address = anchor_spl::token::ID)]
     pub token_program: UncheckedAccount<'info>,
 
+    /// Системна програма, потрібна Metaplex під час burn CPI.
     pub system_program: Program<'info, System>,
 }

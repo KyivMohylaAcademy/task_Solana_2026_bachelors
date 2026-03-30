@@ -1,15 +1,16 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::hash::hash;
 use anchor_lang::solana_program::instruction::{AccountMeta, Instruction};
 use anchor_lang::solana_program::{program::invoke, program::invoke_signed, system_instruction};
+use sha2::{Digest, Sha256};
 use anchor_spl::token_2022::Token2022;
 use spl_token_metadata_interface::state::TokenMetadata;
 use std::convert::TryInto;
 
-/// Обчислює Anchor discriminator для виклику інструкції іншої програми без generated CPI.
+/// Обчислює Anchor discriminator для ручного виклику інструкції іншої програми.
 fn anchor_discriminator(name: &str) -> [u8; 8] {
+    let digest = Sha256::digest(format!("global:{name}").as_bytes());
     let mut discriminator = [0u8; 8];
-    discriminator.copy_from_slice(&hash(format!("global:{name}").as_bytes()).to_bytes()[..8]);
+    discriminator.copy_from_slice(&digest[..8]);
     discriminator
 }
 
@@ -121,14 +122,15 @@ pub fn handler(ctx: Context<InitializeMagicToken>) -> Result<()> {
 /// Акаунти інструкції `initialize_magic_token`.
 #[derive(Accounts)]
 pub struct InitializeMagicToken<'info> {
+    /// Адміністратор гри, який створює mint і підписує виклик.
     #[account(mut)]
     pub admin: Signer<'info>,
 
     #[account(mut)]
-    /// CHECK: Валідність перевіряє `resource_manager` під час CPI.
+    /// CHECK: Акаунт перевіряє `resource_manager` під час CPI.
     pub game_config: UncheckedAccount<'info>,
 
-    /// CHECK: Mint створюється вручну як Token-2022 акаунт.
+    /// CHECK: Створюється вручну як акаунт mint SPL Token-2022.
     #[account(
         mut,
         seeds = [b"magic_mint"],
@@ -136,16 +138,18 @@ pub struct InitializeMagicToken<'info> {
     )]
     pub magic_mint: UncheckedAccount<'info>,
 
-    /// CHECK: PDA, який виступає mint authority для `MagicToken`.
+    /// CHECK: PDA з правом мінту `MagicToken`.
     #[account(
         seeds = [b"magic_authority"],
         bump
     )]
     pub magic_authority: UncheckedAccount<'info>,
 
+    /// Програма SPL Token-2022.
     pub token_program: Program<'info, Token2022>,
     /// CHECK: Канонічна адреса програми `resource_manager`.
     #[account(address = resource_manager::ID)]
     pub resource_manager_program: UncheckedAccount<'info>,
+    /// Системна програма для створення акаунта mint.
     pub system_program: Program<'info, System>,
 }

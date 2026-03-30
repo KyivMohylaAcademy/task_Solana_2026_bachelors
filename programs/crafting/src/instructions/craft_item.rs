@@ -13,7 +13,9 @@ use resource_manager::state::RESOURCE_COUNT;
 use crate::errors::CraftingError;
 use crate::recipes::{RECIPES, RECIPE_COUNT};
 
-/// Спрощене локальне представлення `GameConfig` для валідації зовнішнього акаунта.
+/// Локальна копія `GameConfig` для читання зовнішнього акаунта
+/// з програми `resource_manager`.
+#[allow(dead_code)]
 #[derive(AnchorDeserialize, Clone)]
 struct ExternalGameConfig {
     pub admin: Pubkey,
@@ -23,7 +25,7 @@ struct ExternalGameConfig {
     pub bump: u8,
 }
 
-/// Завантажує та перевіряє акаунт конфігурації гри з програми `resource_manager`.
+/// Зчитує та перевіряє акаунт конфігурації гри з `resource_manager`.
 fn load_game_config(account: &AccountInfo<'_>) -> Result<ExternalGameConfig> {
     require_keys_eq!(
         *account.owner,
@@ -36,16 +38,15 @@ fn load_game_config(account: &AccountInfo<'_>) -> Result<ExternalGameConfig> {
         .map_err(|_| error!(CraftingError::InvalidGameConfig))
 }
 
-/// Виконує крафт предмета через спалення потрібних ресурсів і подальший мінт NFT.
-///
-/// Структура `remaining_accounts`:
-/// `[0..6]`  - шість mint-акаунтів ресурсів
-/// `[6..12]` - шість токен-акаунтів власника для ресурсів
-/// `[12]`    - signer для нового NFT mint
-/// `[13]`    - ATA власника для NFT
-/// `[14]`    - PDA `ItemMetadata`
-/// `[15]`    - PDA metadata Metaplex
-/// `[16]`    - PDA master edition Metaplex
+/// Виконує крафт предмета: спалює ресурси за рецептом і мінтить NFT.
+/// Очікуваний порядок `remaining_accounts`:
+/// `[0..6]` mint ресурсів,
+/// `[6..12]` токен-акаунти гравця для ресурсів,
+/// `[12]` новий mint NFT,
+/// `[13]` ATA гравця для NFT,
+/// `[14]` PDA `ItemMetadata`,
+/// `[15]` PDA metadata Metaplex,
+/// `[16]` PDA master edition Metaplex.
 pub fn handler<'info>(
     ctx: Context<'_, '_, '_, 'info, CraftItem<'info>>,
     item_type: u8,
@@ -171,20 +172,21 @@ pub fn handler<'info>(
 #[derive(Accounts)]
 #[instruction(item_type: u8)]
 pub struct CraftItem<'info> {
+    /// Гравець, який підписує транзакцію крафту.
     #[account(mut)]
     pub owner: Signer<'info>,
 
-    /// CHECK: Валідність перевіряється в обробнику через owner програми `resource_manager`.
+    /// CHECK: Акаунт перевіряється в обробнику через owner програми `resource_manager`.
     pub game_config: UncheckedAccount<'info>,
 
-    /// CHECK: PDA signer, яким керує ця програма.
+    /// CHECK: PDA-підписант програми крафту.
     #[account(
         seeds = [b"crafting_authority"],
         bump
     )]
     pub crafting_authority: UncheckedAccount<'info>,
 
-    /// CHECK: PDA signer, яким керує програма `item_nft`.
+    /// CHECK: PDA-підписант програми `item_nft`.
     #[account(
         seeds = [b"nft_authority"],
         bump,
@@ -192,18 +194,24 @@ pub struct CraftItem<'info> {
     )]
     pub nft_authority: UncheckedAccount<'info>,
 
+    /// Програма `resource_manager`, яка спалює ресурси через CPI.
     pub resource_manager_program: Program<'info, ResourceManager>,
     /// CHECK: Канонічна адреса програми `item_nft`.
     #[account(address = item_nft::ID)]
     pub item_nft_program: UncheckedAccount<'info>,
+    /// Програма SPL Token-2022 для операцій із ресурсами.
     pub token_2022_program: Program<'info, Token2022>,
+    /// Програма SPL Token для операцій із NFT.
     pub token_program: Program<'info, Token>,
+    /// Програма ATA для створення NFT-акаунта гравця.
     pub associated_token_program: Program<'info, AssociatedToken>,
 
     /// CHECK: Канонічна адреса програми Metaplex Token Metadata.
     #[account(address = mpl_token_metadata::ID)]
     pub mpl_token_metadata_program: UncheckedAccount<'info>,
 
+    /// Системна програма для створення нових акаунтів.
     pub system_program: Program<'info, System>,
+    /// `Rent` sysvar, який використовує Metaplex під час створення NFT.
     pub rent: Sysvar<'info, Rent>,
 }

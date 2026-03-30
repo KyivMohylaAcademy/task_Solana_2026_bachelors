@@ -1,8 +1,8 @@
 use anchor_lang::prelude::*;
 
-/// Префікс seed для PDA з ончейн-метаданими предмета.
+/// Seed-префікс PDA ончейн-метаданих предмета.
 pub const ITEM_METADATA_SEED: &[u8] = b"item";
-/// Префікс seed для PDA, який виступає authority для NFT-мінтів.
+/// Seed-префікс PDA з правом керування NFT-мінтами.
 pub const NFT_AUTHORITY_SEED: &[u8] = b"nft_authority";
 
 /// Ончейн-метадані предмета, створеного в грі.
@@ -22,7 +22,7 @@ pub struct ItemMetadata {
 /// Кількість підтримуваних типів предметів.
 pub const ITEM_TYPE_COUNT: usize = 4;
 
-/// Людинозрозумілі назви предметів для Metaplex metadata.
+/// Назви предметів для Metaplex metadata.
 pub const ITEM_NAMES: [&str; 4] = [
     "Cossack Saber",
     "Elder Staff",
@@ -30,7 +30,7 @@ pub const ITEM_NAMES: [&str; 4] = [
     "Battle Bracelet",
 ];
 
-/// Короткі символьні коди предметів для Metaplex metadata.
+/// Символи предметів для Metaplex metadata.
 pub const ITEM_SYMBOLS: [&str; 4] = ["SABER", "STAFF", "ARMOR", "BRACELET"];
 
 /// URI метаданих предметів.

@@ -6,7 +6,7 @@ pub mod state;
 
 use instructions::*;
 
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnV");
+declare_id!("4cM5Hh3fDBie6zbs4CdM5zMmY9mR4V5DysU2tA82uNYT");
 
 /// Програма керування NFT-предметами гри «Козацький бізнес».
 /// Відповідає за мінт і спалення NFT через Metaplex Token Metadata.

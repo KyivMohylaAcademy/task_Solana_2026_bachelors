@@ -6,7 +6,7 @@ pub mod state;
 
 use instructions::*;
 
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnU");
+declare_id!("E2dxiFTvhxVK5DdxieeNPh14EfYmBE2vCwkehkHtzUEC");
 
 /// Програма пошуку ресурсів гри «Козацький бізнес».
 /// Реєструє гравців і дозволяє виконувати пошук ресурсів із ончейн-кулдауном.

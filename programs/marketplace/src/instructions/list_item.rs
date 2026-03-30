@@ -5,7 +5,9 @@ use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 use crate::errors::MarketplaceError;
 use crate::state::*;
 
-/// Спрощене локальне представлення `GameConfig` для читання зовнішнього акаунта.
+/// Локальна копія `GameConfig` для читання зовнішнього акаунта
+/// з програми `resource_manager`.
+#[allow(dead_code)]
 #[derive(AnchorDeserialize, Clone)]
 struct ExternalGameConfig {
     pub admin: Pubkey,
@@ -15,7 +17,9 @@ struct ExternalGameConfig {
     pub bump: u8,
 }
 
-/// Спрощене локальне представлення `ItemMetadata` для читання зовнішнього акаунта.
+/// Локальна копія `ItemMetadata` для читання зовнішнього акаунта
+/// з програми `item_nft`.
+#[allow(dead_code)]
 #[derive(AnchorDeserialize, Clone)]
 struct ExternalItemMetadata {
     pub item_type: u8,
@@ -24,7 +28,7 @@ struct ExternalItemMetadata {
     pub bump: u8,
 }
 
-/// Завантажує та перевіряє акаунт конфігурації гри з `resource_manager`.
+/// Зчитує та перевіряє акаунт конфігурації гри з `resource_manager`.
 fn load_game_config(account: &AccountInfo<'_>) -> Result<ExternalGameConfig> {
     require_keys_eq!(
         *account.owner,
@@ -37,7 +41,7 @@ fn load_game_config(account: &AccountInfo<'_>) -> Result<ExternalGameConfig> {
         .map_err(|_| error!(MarketplaceError::InvalidGameConfig))
 }
 
-/// Завантажує та перевіряє акаунт метаданих предмета з `item_nft`.
+/// Зчитує та перевіряє акаунт метаданих предмета з `item_nft`.
 fn load_item_metadata(account: &AccountInfo<'_>) -> Result<ExternalItemMetadata> {
     require_keys_eq!(
         *account.owner,
@@ -50,7 +54,7 @@ fn load_item_metadata(account: &AccountInfo<'_>) -> Result<ExternalItemMetadata>
         .map_err(|_| error!(MarketplaceError::InvalidItemMetadata))
 }
 
-/// Створює лістинг NFT-предмета за ціною, визначеною у конфігурації гри.
+/// Створює лістинг NFT-предмета за ціною з конфігурації гри.
 pub fn handler(ctx: Context<ListItem>) -> Result<()> {
     let game_config = load_game_config(&ctx.accounts.game_config.to_account_info())?;
     let item_metadata = load_item_metadata(&ctx.accounts.item_metadata.to_account_info())?;
@@ -88,21 +92,24 @@ pub fn handler(ctx: Context<ListItem>) -> Result<()> {
 /// Акаунти інструкції `list_item`.
 #[derive(Accounts)]
 pub struct ListItem<'info> {
+    /// Продавець, який виставляє предмет на продаж.
     #[account(mut)]
     pub seller: Signer<'info>,
 
-    /// CHECK: Валідність перевіряється в обробнику через owner програми `resource_manager`.
+    /// CHECK: Акаунт перевіряється в обробнику через owner програми `resource_manager`.
     pub game_config: UncheckedAccount<'info>,
+    /// Mint NFT-предмета, який виставляється на продаж.
     pub nft_mint: Account<'info, Mint>,
 
+    /// CHECK: Акаунт перевіряється в обробнику через owner програми `item_nft`.
     #[account(
         seeds = [item_nft::state::ITEM_METADATA_SEED, nft_mint.key().as_ref()],
         bump,
         seeds::program = item_nft::ID,
     )]
-    /// CHECK: Валідність перевіряється в обробнику через owner програми `item_nft`.
     pub item_metadata: UncheckedAccount<'info>,
 
+    /// Токен-акаунт продавця, з якого NFT переводиться в escrow.
     #[account(
         mut,
         constraint = seller_nft_account.mint == nft_mint.key(),
@@ -111,13 +118,14 @@ pub struct ListItem<'info> {
     )]
     pub seller_nft_account: Account<'info, TokenAccount>,
 
-    /// CHECK: PDA authority маркетплейсу.
+    /// CHECK: PDA маркетплейсу.
     #[account(
         seeds = [MARKETPLACE_AUTHORITY_SEED],
         bump
     )]
     pub marketplace_authority: UncheckedAccount<'info>,
 
+    /// Escrow-акаунт маркетплейсу для зберігання NFT під час продажу.
     #[account(
         init_if_needed,
         payer = seller,
@@ -126,6 +134,7 @@ pub struct ListItem<'info> {
     )]
     pub escrow_nft_account: Account<'info, TokenAccount>,
 
+    /// PDA лістингу з продавцем, типом предмета і ціною.
     #[account(
         init,
         payer = seller,
@@ -135,7 +144,10 @@ pub struct ListItem<'info> {
     )]
     pub listing: Account<'info, Listing>,
 
+    /// Програма SPL Token для переказу NFT в escrow.
     pub token_program: Program<'info, Token>,
+    /// Програма ATA для створення escrow-акаунта.
     pub associated_token_program: Program<'info, AssociatedToken>,
+    /// Системна програма для створення PDA лістингу.
     pub system_program: Program<'info, System>,
 }

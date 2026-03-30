@@ -280,18 +280,20 @@ foreach ($requiredPath in $requiredPaths) {
 }
 
 $requiredPrograms = @(
-    "resource_manager.so",
-    "magic_token.so",
-    "search.so",
-    "item_nft.so",
-    "crafting.so",
-    "marketplace.so"
+    "resource_manager",
+    "magic_token",
+    "search",
+    "item_nft",
+    "crafting",
+    "marketplace"
 )
 
-foreach ($programFile in $requiredPrograms) {
-    $programPath = Join-Path $ArtifactsDir $programFile
-    if (-not (Test-Path -LiteralPath $programPath)) {
-        throw "Program artifact not found: $programPath"
+foreach ($programName in $requiredPrograms) {
+    foreach ($suffix in @(".so", "-keypair.json")) {
+        $programPath = Join-Path $ArtifactsDir "$programName$suffix"
+        if (-not (Test-Path -LiteralPath $programPath)) {
+            throw "Program artifact not found: $programPath"
+        }
     }
 }
 
@@ -313,8 +315,8 @@ if (-not $env:HOME) {
 if ($Build) {
     Push-Location $repoRoot
     try {
-        & $anchorExe build -- --features testing -- --locked
-        Assert-LastExitCodeZero -Action "anchor build"
+        & powershell.exe -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build-local.ps1")
+        Assert-LastExitCodeZero -Action "build-local"
     }
     finally {
         Pop-Location
@@ -333,11 +335,14 @@ New-Item -ItemType Directory -Force -Path $runtimeArtifactsDir | Out-Null
 Copy-Item -LiteralPath $validatorScript -Destination $runtimeValidatorScript -Force
 Copy-Item -LiteralPath $WalletPath -Destination $runtimeWalletPath -Force
 
-foreach ($programFile in $requiredPrograms) {
-    Copy-Item `
-        -LiteralPath (Join-Path $ArtifactsDir $programFile) `
-        -Destination (Join-Path $runtimeArtifactsDir $programFile) `
-        -Force
+foreach ($programName in $requiredPrograms) {
+    foreach ($suffix in @(".so", "-keypair.json")) {
+        $artifactFile = "$programName$suffix"
+        Copy-Item `
+            -LiteralPath (Join-Path $ArtifactsDir $artifactFile) `
+            -Destination (Join-Path $runtimeArtifactsDir $artifactFile) `
+            -Force
+    }
 }
 
 $validatorScriptWsl = Convert-ToWslPath -WindowsPath $runtimeValidatorScript

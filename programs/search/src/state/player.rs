@@ -1,8 +1,8 @@
 use anchor_lang::prelude::*;
 
-/// Префікс seed для PDA гравця.
+/// Seed-префікс PDA гравця.
 pub const PLAYER_SEED: &[u8] = b"player";
-/// Префікс seed для PDA, який авторизує пошук ресурсів у CPI.
+/// Seed-префікс PDA, який авторизує пошук ресурсів у CPI.
 pub const SEARCH_AUTHORITY_SEED: &[u8] = b"search_authority";
 
 /// PDA-акаунт гравця.
@@ -18,7 +18,7 @@ pub struct Player {
     pub bump: u8,
 }
 
-/// Тривалість кулдауну між пошуками у production-режимі.
+/// Тривалість кулдауну між пошуками у бойовій конфігурації.
 #[cfg(not(feature = "testing"))]
 pub const SEARCH_COOLDOWN: i64 = 60;
 

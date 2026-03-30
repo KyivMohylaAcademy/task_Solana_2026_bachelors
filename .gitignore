@@ -2,6 +2,7 @@ target/
 .anchor/
 .vscode/
 node_modules/
+.npm-cache/
 tools/
 wallets/*.json
 dist/

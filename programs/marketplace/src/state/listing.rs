@@ -1,8 +1,8 @@
 use anchor_lang::prelude::*;
 
-/// Префікс seed для PDA лістингу.
+/// Seed-префікс PDA лістингу.
 pub const LISTING_SEED: &[u8] = b"listing";
-/// Префікс seed для PDA authority маркетплейсу.
+/// Seed-префікс PDA маркетплейсу.
 pub const MARKETPLACE_AUTHORITY_SEED: &[u8] = b"marketplace_authority";
 
 /// Ончейн-дані лістингу предмета на маркетплейсі.

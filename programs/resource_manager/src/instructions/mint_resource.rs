@@ -18,7 +18,7 @@ pub fn handler(ctx: Context<MintResource>, resource_id: u8, amount: u64) -> Resu
         ctx.accounts.resource_mint.key() == game_config.resource_mints[resource_id as usize],
         ResourceError::InvalidResourceMint
     );
-    let search_program_id = Pubkey::from_str("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnU")
+    let search_program_id = Pubkey::from_str("E2dxiFTvhxVK5DdxieeNPh14EfYmBE2vCwkehkHtzUEC")
         .expect("valid search program id");
     require_keys_eq!(
         ctx.accounts.search_authority.key(),
@@ -76,7 +76,7 @@ pub fn handler(ctx: Context<MintResource>, resource_id: u8, amount: u64) -> Resu
 #[derive(Accounts)]
 #[instruction(resource_id: u8)]
 pub struct MintResource<'info> {
-    /// Власник ресурсного акаунта, який підписує пошук.
+    /// Гравець, який підписує транзакцію і отримує ресурс.
     pub owner: Signer<'info>,
 
     /// PDA конфігурації гри для валідації адреси mint ресурсу.
@@ -86,24 +86,25 @@ pub struct MintResource<'info> {
     )]
     pub game_config: Account<'info, GameConfig>,
 
-    /// CHECK: Валідність перевіряється через `GameConfig`, а далі акаунт парситься як Token-2022 mint.
+    /// CHECK: Валідність адреси звіряється з `GameConfig`, далі акаунт
+    /// десеріалізується як mint SPL Token-2022.
     #[account(mut)]
     pub resource_mint: UncheckedAccount<'info>,
 
-    /// CHECK: Токен-акаунт гравця, який парситься в обробнику як Token-2022 account.
+    /// CHECK: В обробнику десеріалізується як токен-акаунт SPL Token-2022.
     #[account(mut)]
     pub token_account: UncheckedAccount<'info>,
 
-    /// CHECK: PDA, який виступає mint authority для ресурсів.
+    /// CHECK: PDA з правом мінту ресурсів.
     #[account(
         seeds = [MINT_AUTHORITY_SEED],
         bump
     )]
     pub mint_authority: UncheckedAccount<'info>,
 
-    /// PDA authority програми `search`, який має підписати CPI.
+    /// PDA програми `search`, який підписує CPI.
     pub search_authority: Signer<'info>,
 
-    /// Програма Token-2022.
+    /// Програма SPL Token-2022.
     pub token_program: Program<'info, Token2022>,
 }

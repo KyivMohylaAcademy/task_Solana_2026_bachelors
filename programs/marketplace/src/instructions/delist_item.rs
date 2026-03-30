@@ -40,11 +40,14 @@ pub fn handler(ctx: Context<DelistItem>) -> Result<()> {
 /// Акаунти інструкції `delist_item`.
 #[derive(Accounts)]
 pub struct DelistItem<'info> {
+    /// Продавець, який скасовує власний лістинг.
     #[account(mut)]
     pub seller: Signer<'info>,
 
+    /// Mint NFT-предмета, який повертається з escrow.
     pub nft_mint: Account<'info, Mint>,
 
+    /// Лістинг, який закривається під час делістингу.
     #[account(
         mut,
         close = seller,
@@ -55,13 +58,14 @@ pub struct DelistItem<'info> {
     )]
     pub listing: Account<'info, Listing>,
 
-    /// CHECK: PDA authority маркетплейсу.
+    /// CHECK: PDA маркетплейсу.
     #[account(
         seeds = [MARKETPLACE_AUTHORITY_SEED],
         bump
     )]
     pub marketplace_authority: UncheckedAccount<'info>,
 
+    /// Escrow-акаунт маркетплейсу, який тимчасово зберігає NFT.
     #[account(
         mut,
         constraint = escrow_nft_account.mint == nft_mint.key(),
@@ -70,6 +74,7 @@ pub struct DelistItem<'info> {
     )]
     pub escrow_nft_account: Account<'info, TokenAccount>,
 
+    /// Токен-акаунт продавця, куди повертається NFT.
     #[account(
         mut,
         constraint = seller_nft_account.mint == nft_mint.key(),
@@ -77,5 +82,6 @@ pub struct DelistItem<'info> {
     )]
     pub seller_nft_account: Account<'info, TokenAccount>,
 
+    /// Програма SPL Token для повернення NFT і закриття escrow.
     pub token_program: Program<'info, Token>,
 }

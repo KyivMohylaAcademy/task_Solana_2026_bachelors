@@ -6,7 +6,7 @@ pub mod state;
 
 use instructions::*;
 
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnX");
+declare_id!("B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG");
 
 /// Програма маркетплейсу для продажу предметів гри.
 /// Підтримує лістинг, делістинг і завершення продажу з винагородою в `MagicToken`.

@@ -1,17 +1,20 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::{instruction::Instruction, program::invoke_signed};
-use anchor_lang::{InstructionData, ToAccountMetas};
+use anchor_lang::solana_program::{
+    instruction::{AccountMeta, Instruction},
+    program::invoke_signed,
+};
 use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount};
 use anchor_spl::token_2022::Token2022;
-use item_nft::accounts as item_nft_accounts;
-use item_nft::instruction as item_nft_instruction;
 use magic_token::cpi::accounts::MintMagicToken;
 use magic_token::program::MagicToken;
+use sha2::{Digest, Sha256};
 
 use crate::errors::MarketplaceError;
 use crate::state::*;
 
-/// Спрощене локальне представлення `GameConfig` для читання зовнішнього акаунта.
+/// Локальна копія `GameConfig` для читання зовнішнього акаунта
+/// з програми `resource_manager`.
+#[allow(dead_code)]
 #[derive(AnchorDeserialize, Clone)]
 struct ExternalGameConfig {
     pub admin: Pubkey,
@@ -21,7 +24,7 @@ struct ExternalGameConfig {
     pub bump: u8,
 }
 
-/// Завантажує та перевіряє акаунт конфігурації гри з `resource_manager`.
+/// Зчитує та перевіряє акаунт конфігурації гри з `resource_manager`.
 fn load_game_config(account: &AccountInfo<'_>) -> Result<ExternalGameConfig> {
     require_keys_eq!(
         *account.owner,
@@ -32,6 +35,14 @@ fn load_game_config(account: &AccountInfo<'_>) -> Result<ExternalGameConfig> {
     require!(data.len() >= 8, MarketplaceError::InvalidGameConfig);
     ExternalGameConfig::try_from_slice(&data[8..])
         .map_err(|_| error!(MarketplaceError::InvalidGameConfig))
+}
+
+/// Обчислює Anchor discriminator для ручного CPI-виклику.
+fn anchor_discriminator(name: &str) -> [u8; 8] {
+    let digest = Sha256::digest(format!("global:{name}").as_bytes());
+    let mut discriminator = [0u8; 8];
+    discriminator.copy_from_slice(&digest[..8]);
+    discriminator
 }
 
 /// Завершує продаж на маркетплейсі.
@@ -51,21 +62,20 @@ pub fn handler(ctx: Context<BuyItem>) -> Result<()> {
 
     let burn_item_instruction = Instruction {
         program_id: item_nft::ID,
-        accounts: item_nft_accounts::BurnItem {
-            refund_receiver: ctx.accounts.seller.key(),
-            marketplace_authority: ctx.accounts.marketplace_authority.key(),
-            nft_mint: ctx.accounts.nft_mint.key(),
-            nft_token_account: ctx.accounts.escrow_nft_account.key(),
-            metadata_account: ctx.accounts.metadata_account.key(),
-            master_edition: ctx.accounts.master_edition.key(),
-            item_metadata: ctx.accounts.item_metadata.key(),
-            mpl_token_metadata_program: ctx.accounts.mpl_token_metadata_program.key(),
-            sysvar_instructions: ctx.accounts.sysvar_instructions.key(),
-            token_program: ctx.accounts.token_program.key(),
-            system_program: ctx.accounts.system_program.key(),
-        }
-        .to_account_metas(None),
-        data: item_nft_instruction::BurnItem {}.data(),
+        accounts: vec![
+            AccountMeta::new(ctx.accounts.seller.key(), false),
+            AccountMeta::new_readonly(ctx.accounts.marketplace_authority.key(), true),
+            AccountMeta::new(ctx.accounts.nft_mint.key(), false),
+            AccountMeta::new(ctx.accounts.escrow_nft_account.key(), false),
+            AccountMeta::new(ctx.accounts.metadata_account.key(), false),
+            AccountMeta::new(ctx.accounts.master_edition.key(), false),
+            AccountMeta::new(ctx.accounts.item_metadata.key(), false),
+            AccountMeta::new_readonly(ctx.accounts.mpl_token_metadata_program.key(), false),
+            AccountMeta::new_readonly(ctx.accounts.sysvar_instructions.key(), false),
+            AccountMeta::new_readonly(ctx.accounts.token_program.key(), false),
+            AccountMeta::new_readonly(ctx.accounts.system_program.key(), false),
+        ],
+        data: anchor_discriminator("burn_item").to_vec(),
     };
     let burn_item_accounts = [
         ctx.accounts.seller.to_account_info(),
@@ -114,18 +124,21 @@ pub fn handler(ctx: Context<BuyItem>) -> Result<()> {
 /// Акаунти інструкції `buy_item`.
 #[derive(Accounts)]
 pub struct BuyItem<'info> {
+    /// Покупець, який підписує транзакцію завершення продажу.
     #[account(mut)]
     pub buyer: Signer<'info>,
 
-    /// CHECK: Власник звіряється з полем `seller` у лістингу.
+    /// CHECK: Акаунт звіряється з полем `seller` у лістингу.
     #[account(mut, constraint = seller.key() == listing.seller)]
     pub seller: UncheckedAccount<'info>,
 
-    /// CHECK: Валідність перевіряється в обробнику через owner програми `resource_manager`.
+    /// CHECK: Акаунт перевіряється в обробнику через owner програми `resource_manager`.
     pub game_config: UncheckedAccount<'info>,
+    /// Mint NFT-предмета, продаж якого завершується.
     #[account(mut)]
     pub nft_mint: Account<'info, Mint>,
 
+    /// Лістинг, який закривається після завершення продажу.
     #[account(
         mut,
         close = seller,
@@ -135,13 +148,14 @@ pub struct BuyItem<'info> {
     )]
     pub listing: Account<'info, Listing>,
 
-    /// CHECK: PDA authority маркетплейсу.
+    /// CHECK: PDA маркетплейсу.
     #[account(
         seeds = [MARKETPLACE_AUTHORITY_SEED],
         bump
     )]
     pub marketplace_authority: UncheckedAccount<'info>,
 
+    /// Escrow-акаунт, з якого предмет спалюється під час продажу.
     #[account(
         mut,
         constraint = escrow_nft_account.mint == nft_mint.key(),
@@ -150,15 +164,15 @@ pub struct BuyItem<'info> {
     )]
     pub escrow_nft_account: Account<'info, TokenAccount>,
 
-    /// CHECK: Валідність перевіряється програмою `magic_token`.
+    /// CHECK: Токен-акаунт продавця для отримання `MagicToken`.
     #[account(mut)]
     pub seller_magic_account: UncheckedAccount<'info>,
 
-    /// CHECK: Валідність перевіряється програмою `magic_token`.
+    /// CHECK: Mint `MagicToken`, який додатково звіряється з `GameConfig`.
     #[account(mut)]
     pub magic_mint: UncheckedAccount<'info>,
 
-    /// CHECK: PDA authority, яким керує програма `magic_token`.
+    /// CHECK: PDA програми `magic_token`.
     #[account(
         seeds = [b"magic_authority"],
         bump,
@@ -166,13 +180,13 @@ pub struct BuyItem<'info> {
     )]
     pub magic_authority: UncheckedAccount<'info>,
 
+    /// CHECK: Деривація PDA перевіряється тут, а вміст додатково валідує `item_nft`.
     #[account(
         mut,
         seeds = [item_nft::state::ITEM_METADATA_SEED, nft_mint.key().as_ref()],
         bump,
         seeds::program = item_nft::ID,
     )]
-    /// CHECK: Деривація PDA перевіряється вище, а вміст додатково валідує `item_nft`.
     pub item_metadata: UncheckedAccount<'info>,
 
     /// CHECK: Валідність перевіряє програма `item_nft`.
@@ -186,6 +200,7 @@ pub struct BuyItem<'info> {
     /// CHECK: Канонічна адреса програми `item_nft`.
     #[account(address = item_nft::ID)]
     pub item_nft_program: UncheckedAccount<'info>,
+    /// Програма `magic_token`, яка мінтить винагороду продавцю.
     pub magic_token_program: Program<'info, MagicToken>,
 
     /// CHECK: Канонічна адреса програми Metaplex Token Metadata.
@@ -196,7 +211,10 @@ pub struct BuyItem<'info> {
     #[account(address = anchor_lang::solana_program::sysvar::instructions::id())]
     pub sysvar_instructions: UncheckedAccount<'info>,
 
+    /// Програма SPL Token для закриття escrow-акаунта NFT.
     pub token_program: Program<'info, Token>,
+    /// Програма SPL Token-2022 для мінту `MagicToken`.
     pub token_2022_program: Program<'info, Token2022>,
+    /// Системна програма для CPI, які потребують створення або закриття акаунтів.
     pub system_program: Program<'info, System>,
 }

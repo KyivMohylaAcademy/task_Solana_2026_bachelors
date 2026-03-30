@@ -18,7 +18,7 @@ pub fn handler(ctx: Context<BurnResource>, resource_id: u8, amount: u64) -> Resu
         ctx.accounts.resource_mint.key() == game_config.resource_mints[resource_id as usize],
         ResourceError::InvalidResourceMint
     );
-    let crafting_program_id = Pubkey::from_str("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnW")
+    let crafting_program_id = Pubkey::from_str("DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N")
         .expect("valid crafting program id");
     require_keys_eq!(
         ctx.accounts.crafting_authority.key(),
@@ -82,13 +82,13 @@ pub struct BurnResource<'info> {
     #[account(mut)]
     pub resource_mint: UncheckedAccount<'info>,
 
-    /// CHECK: Токен-акаунт гравця, який парситься в обробнику як Token-2022 account.
+    /// CHECK: В обробнику десеріалізується як токен-акаунт SPL Token-2022.
     #[account(mut)]
     pub token_account: UncheckedAccount<'info>,
 
-    /// PDA authority програми `crafting`, який має підписати CPI.
+    /// PDA програми `crafting`, який підписує CPI.
     pub crafting_authority: Signer<'info>,
 
-    /// Програма Token-2022.
+    /// Програма SPL Token-2022.
     pub token_program: Program<'info, Token2022>,
 }

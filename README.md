@@ -1,196 +1,448 @@
-# Cossack Business for Solana
+# Гра «Козацький бізнес» для Solana
 
-Anchor-based implementation of the WhiteBIT test assignment for a six-program on-chain game on Solana.
+Реалізація тестового завдання WhiteBIT для екосистеми Solana на базі `Anchor Framework 0.32.1`.
 
-## Status
+Проєкт моделює просту on-chain гру з шістьма окремими програмами:
 
-- Local build passes with `Anchor 0.30.1`.
-- All four integration suites pass locally.
-- The documented runner executes the TypeScript integration suites against a WSL-based `solana-test-validator`.
-- Native Windows `solana-test-validator.exe` is intentionally not the primary path here because it was less reliable than WSL in this setup.
+- `resource_manager`
+- `magic_token`
+- `search`
+- `item_nft`
+- `crafting`
+- `marketplace`
 
-## Toolchain Decision
+У грі є базові ресурси на `SPL Token-2022`, крафт NFT-предметів, маркетплейс із продажем предметів за `MagicToken`, а також ончейн-кулдаун на пошук ресурсів.
 
-As of March 28, 2026, the latest upstream stable `anchor-lang` release is `0.32.1`.
+## Відповідність вимогам завдання
 
-This repository intentionally remains pinned to `Anchor 0.30.1` instead of upgrading in place. The reason is practical, not accidental:
+У межах цього репозиторію виконано всі ключові вимоги з [TASK.md](TASK.md), що стосуються коду, тестів і деплою:
 
-- the repository ships a bundled local `anchor.exe 0.30.1`
-- the local Solana toolchain bundled with the repo is `1.18.26`
-- the current Windows + WSL validation flow is already green and reproducible on that exact pair
+- реалізовано 6 окремих Solana-програм на `Rust + Anchor`
+- використано `Anchor 0.32.1` як актуальний stable toolchain
+- базові ресурси реалізовано як `SPL Token-2022` mint-акаунти з `decimals = 0`
+- крафт предметів реалізовано через окрему програму `crafting`
+- NFT-предмети реалізовано через окрему програму `item_nft`
+- продаж предметів за `MagicToken` реалізовано через окрему програму `marketplace`
+- `MagicToken` мінтиться лише через `marketplace`
+- пошук ресурсів реалізовано з ончейн-кулдауном через PDA-акаунт гравця
+- критичні сценарії захищені перевірками PDA, signer checks та міжпрограмними обмеженнями
+- локальні інтеграційні тести проходять як через `npm test`, так і через `anchor`-сценарій
+- усі 6 програм задеплоєні на `Solana Devnet`
+- Rust-код документовано у форматі `///`
 
-Upgrading the full stack to the latest Anchor release would require a coordinated migration of the Rust crates, the TypeScript client, the bundled CLI, and the Solana/Agave toolchain. That is a separate migration task, so this submission keeps the working pinned toolchain and documents the deviation explicitly.
+## Короткий огляд реалізації
 
-## Program IDs
+Гра працює за таким циклом:
 
-The repository is configured with fixed program IDs in `Anchor.toml`.
+1. Адміністратор ініціалізує конфігурацію гри, створює 6 ресурсних mint-акаунтів і mint для `MagicToken`.
+2. Гравець реєструється в програмі `search`.
+3. Гравець виконує пошук і отримує рівно 3 псевдовипадкові ресурси.
+4. Коли ресурсів достатньо, гравець крафтить NFT-предмет.
+5. Гравець може виставити NFT на маркетплейс.
+6. Під час купівлі лістинг закривається, NFT спалюється, а продавець отримує `MagicToken` у розмірі ціни предмета.
 
-| Program | Program ID |
+## Архітектура програм
+
+| Програма | Основні інструкції | Призначення |
+|---|---|---|
+| `resource_manager` | `initialize_game`, `create_resource_mint`, `set_magic_token_mint`, `mint_resource`, `burn_resource` | Зберігає глобальну конфігурацію гри, створює mint-акаунти ресурсів, виконує контрольований mint і burn ресурсів |
+| `magic_token` | `initialize_magic_token`, `mint_magic_token` | Створює mint `MagicToken` і дозволяє mint лише авторизованому CPI із `marketplace` |
+| `search` | `register_player`, `search_resources` | Реєструє гравця, відстежує кулдаун і виконує пошук ресурсів |
+| `item_nft` | `mint_item`, `burn_item` | Створює NFT-предмети, записує `ItemMetadata`, у production-режимі створює Metaplex metadata і master edition |
+| `crafting` | `craft_item` | Перевіряє рецепт, спалює ресурси через CPI в `resource_manager`, мінтить NFT через CPI в `item_nft` |
+| `marketplace` | `list_item`, `delist_item`, `buy_item` | Переміщує NFT в escrow, дозволяє делістинг продавцю, завершує продаж через burn NFT і mint `MagicToken` |
+
+## Базові ресурси
+
+У грі визначено 6 базових ресурсів. Усі вони створюються як `Token-2022` mint-акаунти з `decimals = 0`.
+
+| ID | Назва | Символ | Decimals |
+|---|---|---|---|
+| 0 | Дерево | `WOOD` | `0` |
+| 1 | Залізо | `IRON` | `0` |
+| 2 | Золото | `GOLD` | `0` |
+| 3 | Шкіра | `LEATHER` | `0` |
+| 4 | Камінь | `STONE` | `0` |
+| 5 | Алмаз | `DIAMOND` | `0` |
+
+## Предмети, рецепти та ціни
+
+У коді підтримується 4 типи NFT-предметів.
+
+| Тип | Назва | Рецепт | Ціна в `MagicToken` |
+|---|---|---|---|
+| 0 | Шабля козака | `1 x Дерево + 3 x Залізо + 1 x Шкіра` | `10` |
+| 1 | Посох старійшини | `2 x Дерево + 1 x Золото + 1 x Алмаз` | `15` |
+| 2 | Броня характерника | `2 x Залізо + 1 x Золото + 4 x Шкіра` | `20` |
+| 3 | Бойовий браслет | `4 x Залізо + 2 x Золото + 2 x Алмаз` | `25` |
+
+Рецепти зашиті в [recipes.rs](/e:/Education/Основи%20блокчейн%20та%20криптовалют/task_Solana_Molchanov/programs/crafting/src/recipes.rs), а ціни зберігаються в `GameConfig.item_prices`.
+
+## Ончейн-стан і PDA
+
+### Основні state-акаунти
+
+- `GameConfig` зберігає адміністратора, адреси ресурсних mint-акаунтів, mint `MagicToken`, ціни предметів і bump.
+- `Player` зберігає власника, час останнього пошуку і bump.
+- `ItemMetadata` зберігає тип предмета, власника на момент створення, mint NFT і bump.
+- `Listing` зберігає продавця, mint NFT, тип предмета, ціну і bump лістингу.
+
+### Основні PDA
+
+| Призначення | Seed |
 |---|---|
-| `resource_manager` | `Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS` |
-| `magic_token` | `Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnT` |
-| `search` | `Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnU` |
-| `item_nft` | `Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnV` |
-| `crafting` | `Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnW` |
-| `marketplace` | `Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnX` |
+| `GameConfig` | `["game_config"]` |
+| `resource_manager::mint_authority` | `["mint_authority"]` |
+| `resource_mint` | `["resource_mint", resource_id]` |
+| `magic_mint` | `["magic_mint"]` |
+| `magic_authority` | `["magic_authority"]` |
+| `Player` | `["player", owner]` |
+| `search_authority` | `["search_authority"]` |
+| `crafting_authority` | `["crafting_authority"]` |
+| `nft_authority` | `["nft_authority"]` |
+| `ItemMetadata` | `["item", nft_mint]` |
+| `Listing` | `["listing", nft_mint]` |
+| `marketplace_authority` | `["marketplace_authority"]` |
 
-## Implemented Features
+## Реалізовані правила доступу
 
-### `resource_manager`
+- ресурси не можна напряму мінтити через `Token-2022`; mint ресурсів проходить лише через `search -> resource_manager`
+- ресурси не можна напряму спалювати; burn ресурсів проходить лише через `crafting -> resource_manager`
+- NFT не можна напряму мінтити; mint NFT проходить лише через `crafting -> item_nft`
+- NFT не можна напряму спалювати; burn NFT проходить лише через `marketplace -> item_nft`
+- `MagicToken` не можна напряму мінтити; mint проходить лише через `marketplace -> magic_token`
+- перевірка права виклику побудована на PDA-authority, `is_signer`, `has_one`, `seeds` і порівнянні очікуваних зовнішніх програм
 
-- Stores global `GameConfig`.
-- Creates six Token-2022 resource mints with `MetadataPointer`.
-- Restricts resource mint and burn flow to authorized CPI paths.
+## Механіка пошуку
 
-### `magic_token`
+Пошук реалізовано в програмі `search`.
 
-- Creates the Token-2022 `MagicToken` mint.
-- Restricts minting to CPI calls from `marketplace`.
+- гравець реєструється в PDA-акаунті `Player`
+- кулдаун зберігається ончейн у `Player.last_search_timestamp`
+- у production-режимі кулдаун становить `60` секунд
+- у тестовому режимі через feature `testing` кулдаун скорочено до `2` секунд
+- кожен успішний пошук видає рівно `3` ресурси
+- вибір ресурсів є псевдовипадковим і базується на `slot`, `unix_timestamp`, адресі гравця та попередньому timestamp пошуку
 
-### `search`
+## Механіка крафту
 
-- Registers players in PDA accounts.
-- Enforces the on-chain cooldown.
-- Mints exactly three Token-2022 resources per successful search.
+Крафт реалізовано в програмі `crafting`.
 
-### `crafting`
+Під час виклику `craft_item`:
 
-- Validates recipe requirements.
-- Burns Token-2022 resources through `resource_manager`.
-- Mints NFT items through `item_nft`.
+1. перевіряється тип предмета і відповідний рецепт
+2. перевіряється наявність потрібної кількості ресурсів у гравця
+3. ресурси спалюються через CPI у `resource_manager`
+4. мінтиться NFT через CPI у `item_nft`
+5. створюється `ItemMetadata`
 
-### `item_nft`
+У production-режимі `item_nft` також створює Metaplex `metadata` і `master edition`.
 
-- Creates NFT mint, ATA, and item metadata PDA.
-- Restricts NFT minting to CPI calls from `crafting`.
-- Restricts NFT burn flow to CPI calls from `marketplace`.
+## Механіка маркетплейсу
 
-### `marketplace`
+Маркетплейс реалізовано в програмі `marketplace`.
 
-- Lists NFTs in escrow.
-- Allows seller-only delisting.
-- Burns sold NFTs and rewards the seller with `MagicToken`.
+### `list_item`
 
-## Test Coverage
+- створює PDA `Listing`
+- переміщує NFT продавця в escrow-акаунт маркетплейсу
+- ціна береться з `GameConfig.item_prices` відповідно до типу предмета
 
-The integration suites cover:
+### `delist_item`
 
-- initialization and PDA setup
-- Token-2022 mint creation and access control
-- search cooldown behavior
-- crafting and resource burn flow
-- marketplace listing, delisting, sale, NFT burn, and MagicToken reward flow
-- rejection of direct unauthorized mint and burn instructions
+- доступний лише продавцю
+- повертає NFT з escrow назад продавцю
+- закриває PDA `Listing`
 
-Test files:
+### `buy_item`
 
-- `tests/1_initialize.ts`
-- `tests/2_search.ts`
-- `tests/3_crafting.ts`
-- `tests/4_marketplace.ts`
+У поточній реалізації продаж завершується так:
 
-## Prerequisites
+1. NFT в escrow спалюється через CPI в `item_nft`
+2. продавцю мінтиться `MagicToken` у розмірі `listing.price`
+3. escrow-акаунт закривається
+4. лістинг видаляється
 
-### Windows / PowerShell side
+Тобто фінальний стан продажу в цьому проєкті такий: предмет зникає з обігу, а продавець отримує винагороду в `MagicToken`.
 
-- Node.js 18+
-- Rust toolchain
-- `npm install`
-- PowerShell
+## Toolchain
 
-The repository already contains local copies of:
+Проєкт зібраний і перевірений у такому стеку:
 
-- `Anchor CLI`
-- `Solana CLI 1.18.26`
+- `Anchor CLI 0.32.1`
+- `anchor-lang 0.32.1`
+- `@coral-xyz/anchor 0.32.1`
+- `Solana toolchain 2.1.6`
+- `Rust`
+- `TypeScript`
+- `PowerShell + WSL2`
 
-### WSL side
+## Локальні передумови
 
-- Ubuntu under WSL2
-- `solana-test-validator` available in WSL `PATH`
+### Windows / PowerShell
 
-The test runner starts the validator inside WSL and executes the TypeScript integration suites from Windows PowerShell.
-If WSL is unavailable in the current PowerShell session, the script now fails early with an explicit preflight error instead of continuing into misleading RPC failures.
+- `Node.js`
+- `npm`
+- `Rust`
+- `PowerShell`
 
-## Build
+### WSL2
 
-From PowerShell:
+- Ubuntu або сумісний дистрибутив
+- `solana` і `solana-test-validator` у `PATH`
+- `anchor` у `PATH`
+- системні пакети `pkg-config`, `libudev-dev`, `libssl-dev`, `build-essential`
+
+У репозиторії використано PowerShell-обгортки, які запускають build, test і deploy через WSL у тимчасовій ASCII-папці. Це потрібно для стабільної роботи з Windows-шляхами, які містять пробіли або кирилицю.
+
+## Встановлення залежностей
+
+```powershell
+npm install
+```
+
+## Збірка
+
+Рекомендований спосіб:
+
+```powershell
+npm run build
+```
+
+Еквівалент:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\build-local.ps1
 ```
 
-Equivalent `npm` command:
+## Локальний запуск тестів
 
-```powershell
-npm run build:local
-```
-
-## Run Tests
-
-Run the full suite from PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run-tests-wsl.ps1
-```
-
-Run a single suite:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run-tests-wsl.ps1 -TestFiles tests/4_marketplace.ts
-```
-
-Build first, then run tests:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\run-tests-wsl.ps1 -Build
-```
-
-Equivalent `npm` command:
+Повний прогін усіх тестів:
 
 ```powershell
 npm test
 ```
 
-Equivalent Anchor command:
+Повний прогін через `anchor`-сценарій:
 
 ```powershell
-.\tools\anchor.exe run test
+npm run test:anchor
 ```
 
-Both commands delegate to the same stable test runner through `scripts/run-tests.cjs`.
-
-## Local Interaction Flow
-
-The tests already serve as executable interaction examples. The normal local sequence is:
-
-1. initialize game config and create resource mints
-2. initialize `MagicToken`
-3. register player
-4. search resources
-5. craft an NFT
-6. list NFT on marketplace
-7. delist or buy item
-
-## Deploy to Devnet
-
-The repository is prepared for deployment with the fixed program IDs above. To deploy from PowerShell:
+Запуск конкретного suite:
 
 ```powershell
-$env:HOME = $env:USERPROFILE
-$env:PATH = ".\tools\solana-install\releases\1.18.26\solana-release\bin;$env:PATH"
-solana config set --url https://api.devnet.solana.com
-anchor deploy --provider.cluster devnet
+powershell -ExecutionPolicy Bypass -File .\scripts\run-tests-wsl.ps1 -TestFiles tests/2_search.ts
 ```
 
-Verify deployed addresses:
+Остання локальна перевірка перед деплоєм:
+
+- `npm test`: `21 passing`
+- `npm run test:anchor`: `21 passing`
+
+## Покриття тестами
+
+Інтеграційні TypeScript-тести закривають обов’язкові сценарії із завдання.
+
+| Файл | Що перевіряє |
+|---|---|
+| `tests/1_initialize.ts` | ініціалізацію гри, створення 6 ресурсних mint-акаунтів, ініціалізацію `MagicToken`, реєстрацію гравця |
+| `tests/2_search.ts` | валідність `remaining_accounts`, заборону прямого mint ресурсів, успішний пошук, кулдаун і повторний пошук |
+| `tests/3_crafting.ts` | заборону прямого burn ресурсів, заборону прямого mint NFT, успішний крафт, невалідні типи предметів, нестачу ресурсів |
+| `tests/4_marketplace.ts` | лістинг, делістинг, заборону прямого burn NFT, заборону прямого mint `MagicToken`, продаж предмета і винагороду продавця |
+
+## Devnet Program IDs
+
+Усі програми задеплоєні в `Solana Devnet`.
+
+Deploy wallet / upgrade authority:
+
+- `25kCmi4tYCntRwBS6cJMuELqpjhE8Wac3sF4BgRLgviM`
+
+| Програма | Program ID | Explorer |
+|---|---|---|
+| `crafting` | `DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N` | [explorer](https://explorer.solana.com/address/DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N?cluster=devnet) |
+| `item_nft` | `4cM5Hh3fDBie6zbs4CdM5zMmY9mR4V5DysU2tA82uNYT` | [explorer](https://explorer.solana.com/address/4cM5Hh3fDBie6zbs4CdM5zMmY9mR4V5DysU2tA82uNYT?cluster=devnet) |
+| `magic_token` | `GJ8d58qKYkEwgaHcGUYJRJaZmnh8TswoVMdCeHTwgZ5R` | [explorer](https://explorer.solana.com/address/GJ8d58qKYkEwgaHcGUYJRJaZmnh8TswoVMdCeHTwgZ5R?cluster=devnet) |
+| `marketplace` | `B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG` | [explorer](https://explorer.solana.com/address/B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG?cluster=devnet) |
+| `resource_manager` | `FsLyXLCsbzZBtcXxgLHxDrEGsb1sUe1XGMnX2rwovbgd` | [explorer](https://explorer.solana.com/address/FsLyXLCsbzZBtcXxgLHxDrEGsb1sUe1XGMnX2rwovbgd?cluster=devnet) |
+| `search` | `E2dxiFTvhxVK5DdxieeNPh14EfYmBE2vCwkehkHtzUEC` | [explorer](https://explorer.solana.com/address/E2dxiFTvhxVK5DdxieeNPh14EfYmBE2vCwkehkHtzUEC?cluster=devnet) |
+
+## Деплой на Devnet
+
+Рекомендований сценарій:
 
 ```powershell
-anchor keys list
+solana config set --keypair .\wallets\localnet-admin.json --url devnet
+npm run build
+npm run deploy:devnet
 ```
 
-## Notes
+Точковий деплой окремих програм:
 
-- Resource tokens use `Token-2022`.
-- NFT mint and burn access is enforced through PDA and signer checks plus CPI-only flows.
-- Marketplace sale burns the sold NFT and mints `MagicToken` to the seller.
-- The `testing` feature short-circuits the Metaplex-heavy paths that are unnecessary for deterministic local tests.
+```powershell
+npm run deploy:devnet:resource_manager
+npm run deploy:devnet:search
+```
+
+## Перевірка деплою
+
+Перевірка однієї програми:
+
+```powershell
+solana program show DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N -u devnet -k .\wallets\localnet-admin.json
+```
+
+Перевірка всіх програм:
+
+```powershell
+$ids = @(
+  "DTZuLBfdaxkydrkw3XpuTFSpABa1aJyLiNxMgZePnW2N",
+  "4cM5Hh3fDBie6zbs4CdM5zMmY9mR4V5DysU2tA82uNYT",
+  "GJ8d58qKYkEwgaHcGUYJRJaZmnh8TswoVMdCeHTwgZ5R",
+  "B6DQx2snK3Bq3bMJa8CpsvHjd13xn9DiHG4YaVT5RHMG",
+  "FsLyXLCsbzZBtcXxgLHxDrEGsb1sUe1XGMnX2rwovbgd",
+  "E2dxiFTvhxVK5DdxieeNPh14EfYmBE2vCwkehkHtzUEC"
+)
+
+foreach ($id in $ids) {
+  solana program show $id -u devnet -k .\wallets\localnet-admin.json
+}
+```
+
+## Приклади взаємодії
+
+Нижче наведено типові сценарії взаємодії. Деталі підготовки акаунтів, PDA і signer-ів реалізовані в `tests/helpers/utils.ts`.
+
+### 1. Ініціалізація гри
+
+Повний приклад: `tests/1_initialize.ts`
+
+Що відбувається:
+
+- створюється `GameConfig`
+- створюються 6 ресурсних mint-акаунтів
+- створюється mint `MagicToken`
+- реєструється гравець
+
+Ключові виклики:
+
+```ts
+await programs.resourceManager.methods.initializeGame([10, 15, 20, 25]).accounts(...).rpc();
+await programs.resourceManager.methods.createResourceMint(0).accounts(...).rpc();
+await programs.magicToken.methods.initializeMagicToken().accounts(...).rpc();
+await programs.search.methods.registerPlayer().accounts(...).rpc();
+```
+
+### 2. Пошук ресурсів
+
+Повний приклад: `tests/2_search.ts`
+
+Що відбувається:
+
+- гравець викликає `search_resources`
+- програма перевіряє кулдаун
+- програма мінтить 3 ресурси через CPI в `resource_manager`
+
+Ключовий виклик:
+
+```ts
+await programs.search.methods
+  .searchResources()
+  .accounts({
+    owner,
+    player,
+    gameConfig,
+    mintAuthority,
+    searchAuthority,
+    resourceManagerProgram,
+    tokenProgram: TOKEN_2022_PROGRAM_ID,
+  })
+  .remainingAccounts([...resourceMints, ...resourceTokenAccounts])
+  .rpc();
+```
+
+### 3. Крафт NFT-предмета
+
+Повний приклад: `tests/3_crafting.ts`
+
+Що відбувається:
+
+- перевіряється рецепт
+- ресурси спалюються через CPI
+- мінтиться NFT-предмет
+- створюється `ItemMetadata`
+
+Ключовий виклик:
+
+```ts
+await programs.crafting.methods
+  .craftItem(itemType)
+  .accounts({
+    owner,
+    gameConfig,
+    craftingAuthority,
+    nftAuthority,
+    resourceManagerProgram,
+    itemNftProgram,
+    token2022Program: TOKEN_2022_PROGRAM_ID,
+    tokenProgram: TOKEN_PROGRAM_ID,
+    associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    mplTokenMetadataProgram: MPL_TOKEN_METADATA_PROGRAM_ID,
+    systemProgram: SystemProgram.programId,
+    rent: SYSVAR_RENT_PUBKEY,
+  })
+  .remainingAccounts([...resourceMints, ...resourceAtas, nftMint, nftAta, itemMetadata, metadata, masterEdition])
+  .rpc();
+```
+
+### 4. Лістинг, делістинг і продаж на маркетплейсі
+
+Повний приклад: `tests/4_marketplace.ts`
+
+Що відбувається:
+
+- NFT переводиться в escrow маркетплейсу
+- продавець може забрати NFT назад через `delist_item`
+- під час `buy_item` NFT спалюється, а продавець отримує `MagicToken`
+
+Ключові виклики:
+
+```ts
+await programs.marketplace.methods.listItem().accounts(...).rpc();
+await programs.marketplace.methods.delistItem().accounts(...).rpc();
+await programs.marketplace.methods.buyItem().accounts(...).rpc();
+```
+
+## Структура репозиторію
+
+```text
+programs/
+  crafting/
+  item_nft/
+  magic_token/
+  marketplace/
+  resource_manager/
+  search/
+scripts/
+tests/
+wallets/
+Anchor.toml
+Cargo.toml
+package.json
+```
+
+## Важливі примітки
+
+- усі ресурсні токени використовують `Token-2022`
+- усі критичні шляхи mint і burn закриті через PDA-authority
+- production-логіка NFT використовує Metaplex metadata і master edition
+- локальні PowerShell-скрипти є основним способом `build`, `test` і `deploy` у цьому середовищі
+- прямий запуск `anchor build`, `anchor test` або `anchor deploy` з довільного Windows-шляху не є рекомендованим сценарієм; для стабільності треба використовувати repo-скрипти
+
+## Автор
+
+- Молчанов Олексій Костянтинович
+- КН-4
+- Рік: 2026
+- Пошта: `o.molchanov@ukma.edu.ua`

@@ -1,10 +1,10 @@
 use anchor_lang::prelude::*;
 
-/// Префікс seed для PDA глобальної конфігурації гри.
+/// Seed-префікс PDA глобальної конфігурації гри.
 pub const GAME_CONFIG_SEED: &[u8] = b"game_config";
-/// Префікс seed для PDA, який виступає mint authority базових ресурсів.
+/// Seed-префікс PDA з правом мінту базових ресурсів.
 pub const MINT_AUTHORITY_SEED: &[u8] = b"mint_authority";
-/// Префікс seed для PDA mint-акаунтів базових ресурсів.
+/// Seed-префікс PDA mint-акаунтів базових ресурсів.
 pub const RESOURCE_MINT_SEED: &[u8] = b"resource_mint";
 
 /// Глобальна конфігурація гри.
@@ -30,10 +30,10 @@ pub struct GameConfig {
     pub bump: u8,
 }
 
-/// Людинозрозумілі назви базових ресурсів.
+/// Назви базових ресурсів.
 pub const RESOURCE_NAMES: [&str; 6] = ["Wood", "Iron", "Gold", "Leather", "Stone", "Diamond"];
 
-/// Короткі символьні коди ресурсів.
+/// Символи ресурсів.
 pub const RESOURCE_SYMBOLS: [&str; 6] = ["WOOD", "IRON", "GOLD", "LEATHER", "STONE", "DIAMOND"];
 
 /// URI метаданих базових ресурсів.

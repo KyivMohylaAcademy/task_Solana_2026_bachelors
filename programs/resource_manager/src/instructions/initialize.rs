@@ -7,7 +7,7 @@ use std::convert::TryInto;
 use crate::errors::ResourceError;
 use crate::state::*;
 
-/// Ініціалізує гру створенням PDA `GameConfig`.
+/// Ініціалізує PDA `GameConfig`.
 /// Mint-акаунти ресурсів створюються окремими викликами `create_resource_mint`.
 pub fn handle_initialize_game(ctx: Context<InitializeGame>, item_prices: [u64; 4]) -> Result<()> {
     let game_config = &mut ctx.accounts.game_config;
@@ -22,8 +22,8 @@ pub fn handle_initialize_game(ctx: Context<InitializeGame>, item_prices: [u64; 4
 }
 
 /// Створює mint одного базового ресурсу.
-/// PDA mint-акаунта виводиться з seeds `["resource_mint", resource_id]`.
-/// І `mint authority`, і `freeze authority` призначаються PDA `mint_authority`.
+/// Адреса mint виводиться з seeds `["resource_mint", resource_id]`.
+/// Ролі `mint authority` і `freeze authority` виконує PDA `mint_authority`.
 pub fn handle_create_resource_mint(
     ctx: Context<CreateResourceMint>,
     resource_id: u8,
@@ -187,7 +187,7 @@ pub struct CreateResourceMint<'info> {
     #[account(mut)]
     pub admin: Signer<'info>,
 
-    /// PDA конфігурації гри; створювати mint може лише початковий адміністратор.
+    /// PDA конфігурації гри; створювати mint може лише її адміністратор.
     #[account(
         mut,
         seeds = [GAME_CONFIG_SEED],
@@ -204,14 +204,14 @@ pub struct CreateResourceMint<'info> {
     )]
     pub resource_mint: UncheckedAccount<'info>,
 
-    /// CHECK: PDA, який виступає mint authority для всіх ресурсів.
+    /// CHECK: PDA з правом мінту всіх ресурсів.
     #[account(
         seeds = [MINT_AUTHORITY_SEED],
         bump
     )]
     pub mint_authority: UncheckedAccount<'info>,
 
-    /// Програма Token-2022.
+    /// Програма SPL Token-2022.
     pub token_program: Program<'info, Token2022>,
 
     /// Системна програма, потрібна для створення акаунтів.
@@ -221,9 +221,11 @@ pub struct CreateResourceMint<'info> {
 /// Акаунти інструкції `set_magic_token_mint`.
 #[derive(Accounts)]
 pub struct SetMagicTokenMint<'info> {
+    /// Адміністратор гри, який фіксує mint `MagicToken` у конфігурації.
     #[account(mut)]
     pub admin: Signer<'info>,
 
+    /// PDA глобальної конфігурації гри.
     #[account(
         mut,
         seeds = [GAME_CONFIG_SEED],
@@ -232,6 +234,6 @@ pub struct SetMagicTokenMint<'info> {
     )]
     pub game_config: Account<'info, GameConfig>,
 
-    /// CHECK: Валідність перевіряється в обробнику через десеріалізацію як Token-2022 mint.
+    /// CHECK: В обробнику десеріалізується як mint SPL Token-2022.
     pub magic_mint: UncheckedAccount<'info>,
 }
