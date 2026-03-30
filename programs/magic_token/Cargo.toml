@@ -1,0 +1,27 @@
+[package]
+name = "magic-token"
+version = "0.1.0"
+description = "MagicToken program for Cossack Business game"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "magic_token"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "resource_manager/idl-build"]
+default = []
+testing = []
+
+[dependencies]
+anchor-lang = { version = "0.32.1", features = ["init-if-needed"] }
+anchor-spl = { version = "0.32.1", features = ["token_2022"] }
+resource_manager = { package = "resource-manager", path = "../resource_manager", features = ["cpi"] }
+sha2 = "0.10"
+spl-token-2022 = "8.0.1"
+spl-token-metadata-interface = "0.7.0"
+spl-type-length-value = "0.8.0"

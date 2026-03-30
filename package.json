@@ -1,0 +1,39 @@
+{
+  "name": "cossack-business",
+  "version": "1.0.0",
+  "description": "Козацький бізнес — Solana blockchain game",
+  "scripts": {
+    "build": "powershell -ExecutionPolicy Bypass -File .\\scripts\\build-local.ps1",
+    "build:raw": "anchor build",
+    "build:local": "powershell -ExecutionPolicy Bypass -File .\\scripts\\build-local.ps1",
+    "deploy:devnet": "powershell -ExecutionPolicy Bypass -File .\\scripts\\deploy-devnet-wsl.ps1",
+    "deploy:devnet:resource_manager": "powershell -ExecutionPolicy Bypass -File .\\scripts\\deploy-devnet-wsl.ps1 -SkipBuild -ProgramName resource_manager",
+    "deploy:devnet:search": "powershell -ExecutionPolicy Bypass -File .\\scripts\\deploy-devnet-wsl.ps1 -SkipBuild -ProgramName search",
+    "deploy:devnet:remaining": "powershell -ExecutionPolicy Bypass -File .\\scripts\\deploy-devnet-wsl.ps1 -SkipBuild -ProgramName resource_manager; if ($LASTEXITCODE -eq 0) { powershell -ExecutionPolicy Bypass -File .\\scripts\\deploy-devnet-wsl.ps1 -SkipBuild -ProgramName search }",
+    "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
+    "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check",
+    "rotate:keys": "powershell -ExecutionPolicy Bypass -File .\\scripts\\rotate-keys-wsl.ps1",
+    "test": "node .\\scripts\\run-tests.cjs -Build",
+    "test:anchor": "powershell -ExecutionPolicy Bypass -File .\\scripts\\anchor-test-wsl.ps1",
+    "test:anchor:full": "powershell -ExecutionPolicy Bypass -File .\\scripts\\anchor-test-wsl.ps1",
+    "test:raw": "ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts",
+    "test:wsl": "powershell -ExecutionPolicy Bypass -File .\\scripts\\run-tests-wsl.ps1"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.32.1",
+    "@metaplex-foundation/mpl-token-metadata": "^3.2.1",
+    "@solana/spl-token": "^0.4.6",
+    "@solana/spl-token-metadata": "^0.1.6",
+    "@solana/web3.js": "^1.95.0"
+  },
+  "devDependencies": {
+    "@types/chai": "^4.3.7",
+    "@types/mocha": "^10.0.0",
+    "chai": "^4.3.7",
+    "mocha": "^10.2.0",
+    "prettier": "^3.0.0",
+    "ts-mocha": "^10.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.0.0"
+  }
+}
