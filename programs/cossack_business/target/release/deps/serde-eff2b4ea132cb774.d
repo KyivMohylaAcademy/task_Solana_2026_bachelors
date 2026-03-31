@@ -1,0 +1,14 @@
+/home/kseni/cossack_business/programs/cossack_business/target/release/deps/serde-eff2b4ea132cb774.d: /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /home/kseni/cossack_business/programs/cossack_business/target/release/build/serde-32afaebc48604058/out/private.rs
+
+/home/kseni/cossack_business/programs/cossack_business/target/release/deps/libserde-eff2b4ea132cb774.rlib: /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /home/kseni/cossack_business/programs/cossack_business/target/release/build/serde-32afaebc48604058/out/private.rs
+
+/home/kseni/cossack_business/programs/cossack_business/target/release/deps/libserde-eff2b4ea132cb774.rmeta: /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /home/kseni/cossack_business/programs/cossack_business/target/release/build/serde-32afaebc48604058/out/private.rs
+
+/home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs:
+/home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs:
+/home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs:
+/home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs:
+/home/kseni/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs:
+/home/kseni/cossack_business/programs/cossack_business/target/release/build/serde-32afaebc48604058/out/private.rs:
+
+# env-dep:OUT_DIR=/home/kseni/cossack_business/programs/cossack_business/target/release/build/serde-32afaebc48604058/out
