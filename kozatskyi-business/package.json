@@ -2,6 +2,7 @@
   "license": "ISC",
   "scripts": {
     "localnet": "anchor localnet --skip-build",
+    "test:local": "NO_DNA=1 anchor test --provider.cluster localnet",
     "script:initialize-game": "ts-node --transpile-only scripts/initialize-game.ts",
     "script:init-player": "ts-node --transpile-only scripts/init-player.ts",
     "script:search": "ts-node --transpile-only scripts/search.ts",
