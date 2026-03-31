@@ -60,6 +60,7 @@ pub mod marketplace {
     }
 }
 
+/// Accounts required to redeem an item NFT for MagicToken.
 #[derive(Accounts)]
 pub struct SellItem<'info> {
     #[account(mut)]

@@ -89,6 +89,8 @@ yarn tsc --noEmit
 NO_DNA=1 anchor test --provider.cluster localnet
 ```
 
+Результат: `7 passing`.
+
 ## Запуск локально
 
 Вимоги:
@@ -121,4 +123,20 @@ yarn script:sell-item --mint <ITEM_MINT>
 
 ```bash
 yarn script:demo-flow --item 0
+```
+
+## Деплой на devnet
+
+```bash
+solana config set --url devnet
+anchor build
+anchor deploy
+```
+
+Приклади взаємодії з `devnet`:
+
+```bash
+yarn script:initialize-game --url https://api.devnet.solana.com
+yarn script:init-player --url https://api.devnet.solana.com
+yarn script:search --url https://api.devnet.solana.com
 ```

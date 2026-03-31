@@ -119,6 +119,7 @@ pub mod crafting {
     }
 }
 
+/// Accounts required to burn recipe resources and mint one crafted NFT.
 #[derive(Accounts)]
 pub struct CraftItem<'info> {
     #[account(mut)]
@@ -147,6 +148,7 @@ pub struct CraftItem<'info> {
     pub rent: Sysvar<'info, Rent>,
 }
 
+/// Errors returned by the crafting program.
 #[error_code]
 pub enum CraftingError {
     #[msg("Crafting requires six resource mints followed by six token accounts.")]

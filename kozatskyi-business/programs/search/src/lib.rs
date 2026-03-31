@@ -59,6 +59,7 @@ pub mod search {
     }
 }
 
+/// Accounts required to create a player's cooldown PDA.
 #[derive(Accounts)]
 pub struct InitializePlayer<'info> {
     #[account(mut)]
@@ -74,6 +75,7 @@ pub struct InitializePlayer<'info> {
     pub system_program: Program<'info, System>,
 }
 
+/// Accounts required to perform one search and mint found resources.
 #[derive(Accounts)]
 pub struct SearchResources<'info> {
     pub owner: Signer<'info>,
@@ -97,9 +99,11 @@ pub struct Player {
 }
 
 impl Player {
+    /// Serialized account size including the Anchor discriminator.
     pub const SPACE: usize = 8 + 32 + 8 + 1;
 }
 
+/// Event emitted after a successful search.
 #[event]
 pub struct SearchExecuted {
     pub owner: Pubkey,
@@ -107,6 +111,7 @@ pub struct SearchExecuted {
     pub timestamp: i64,
 }
 
+/// Errors returned by the search program.
 #[error_code]
 pub enum SearchError {
     #[msg("The supplied player PDA does not belong to the signer.")]

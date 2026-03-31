@@ -63,6 +63,7 @@ pub mod magic_token {
     }
 }
 
+/// Accounts required to mint MagicToken to an authorized recipient.
 #[derive(Accounts)]
 pub struct MintMagicToken<'info> {
     pub caller_authority: Signer<'info>,
@@ -79,6 +80,7 @@ pub struct MintMagicToken<'info> {
     pub token_program: Interface<'info, TokenInterface>,
 }
 
+/// Errors returned by the MagicToken program.
 #[error_code]
 pub enum MagicTokenError {
     #[msg("Only the marketplace program may mint MagicToken.")]

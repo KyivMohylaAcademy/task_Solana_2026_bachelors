@@ -153,6 +153,7 @@ pub mod item_nft {
     }
 }
 
+/// Accounts required to mint a new item NFT and its metadata accounts.
 #[derive(Accounts)]
 #[instruction(item_type: u8)]
 pub struct CreateItem<'info> {
@@ -189,6 +190,7 @@ pub struct CreateItem<'info> {
     pub rent: Sysvar<'info, Rent>,
 }
 
+/// Accounts required to burn an item NFT through marketplace authorization.
 #[derive(Accounts)]
 pub struct BurnItem<'info> {
     pub caller_authority: Signer<'info>,
@@ -217,9 +219,11 @@ pub struct ItemMetadata {
 }
 
 impl ItemMetadata {
+    /// Serialized account size including the Anchor discriminator.
     pub const SPACE: usize = 8 + 1 + 32 + 32 + 1;
 }
 
+/// Errors returned by the item NFT program.
 #[error_code]
 pub enum ItemNftError {
     #[msg("Only the marketplace program may burn item NFTs.")]

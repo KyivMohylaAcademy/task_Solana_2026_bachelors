@@ -93,6 +93,7 @@ pub mod resource_manager {
     }
 }
 
+/// Accounts required to initialize the global game state and all mints.
 #[derive(Accounts)]
 pub struct InitializeGame<'info> {
     #[account(mut)]
@@ -199,6 +200,7 @@ pub struct InitializeGame<'info> {
     pub system_program: Program<'info, System>,
 }
 
+/// Accounts required to mint one resource token to a player's ATA.
 #[derive(Accounts)]
 pub struct MintResource<'info> {
     pub caller_authority: Signer<'info>,
@@ -227,9 +229,11 @@ pub struct GameConfig {
 }
 
 impl GameConfig {
+    /// Serialized account size including the Anchor discriminator.
     pub const SPACE: usize = 8 + 32 + (32 * RESOURCE_COUNT) + 32 + (8 * ITEM_COUNT) + 1;
 }
 
+/// Errors returned by the resource manager program.
 #[error_code]
 pub enum ResourceManagerError {
     #[msg("The supplied magic token program id is invalid.")]
