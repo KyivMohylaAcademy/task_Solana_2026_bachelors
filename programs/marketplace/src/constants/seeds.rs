@@ -1,0 +1,1 @@
+pub const MARKETPLACE_AUTHORITY_SEED: &[u8] = b"marketplace_authority";

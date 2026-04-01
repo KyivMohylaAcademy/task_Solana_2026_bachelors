@@ -1,0 +1,10 @@
+pub const GAME_CONFIG_SEED: &[u8] = b"game_config";
+pub const RESOURCE_AUTHORITY_SEED: &[u8] = b"resource_authority";
+pub const MINT_SEED: &[u8] = b"mint";
+pub const WOOD_SEED: &[u8] = b"wood";
+pub const IRON_SEED: &[u8] = b"iron";
+pub const GOLD_SEED: &[u8] = b"gold";
+pub const LEATHER_SEED: &[u8] = b"leat";
+pub const STONE_SEED: &[u8] = b"ston";
+pub const DIAMOND_SEED: &[u8] = b"diam";
+pub const SEARCH_AUTHORITY_SEED: &[u8] = b"search_authority";
