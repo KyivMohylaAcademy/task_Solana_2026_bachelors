@@ -1,0 +1,30 @@
+{
+  "name": "kozatskyi-biznes-solana",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "anchor test",
+    "test:fast": "anchor build -- --features testing && anchor test --skip-build",
+    "test:devnet:e2e": "ts-node ./scripts/e2e-devnet.ts",
+    "deploy:devnet": "ts-node ./scripts/deploy-devnet.ts",
+    "deploy:devnet:one": "ts-node ./scripts/deploy-devnet.ts",
+    "init:mints": "ts-node ./scripts/init-mints.ts",
+    "lint": "prettier \"{scripts,tests}/**/*.{ts,js}\" \"*.{json,md}\" --check",
+    "lint:fix": "prettier \"{scripts,tests}/**/*.{ts,js}\" \"*.{json,md}\" -w"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.32.1"
+  },
+  "devDependencies": {
+    "@solana/spl-token": "^0.4.14",
+    "@types/chai": "^5.2.2",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.13.9",
+    "chai": "^5.2.0",
+    "mocha": "^11.2.2",
+    "prettier": "^3.5.3",
+    "ts-mocha": "^11.1.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
+  }
+}
