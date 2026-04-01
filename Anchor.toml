@@ -1,0 +1,23 @@
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+crafting = "6HaaK9iTiaNnMRBxZF2yKoMBBLXWeZGgYFsdC7PrzMGq"
+item_nft = "FYcbrKztS9kxjW949dS5ET1asBVRaTg2Hgp9J2R3cKbZ"
+magic_token = "DF3ZhazBVamb8oTNPv7TRk4S4AMqHv5ANa9DQiCaCuqD"
+marketplace = "AV5mx5qccLS62SNkDGQF7XhuJ5GznzANexxa7arEovjU"
+resource_manager = "DFzD1Avp1xGYnbED7Qd9W5Swx6iRxjJ7gfwHxskh4Uwi"
+search = "AnWj99hEqzP7jS7LEcmTS1uLmMuF7ujmEFbRByH5zdte"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "yarn ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
