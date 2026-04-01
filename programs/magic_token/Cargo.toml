@@ -1,0 +1,23 @@
+[package]
+name = "magic_token"
+version = "0.1.0"
+description = "MagicToken program - SPL Token-2022 token mintable only via Marketplace CPI"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "magic_token"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+default = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "0.32.1", features = ["init-if-needed"] }
+anchor-spl = { version = "0.32.1", features = ["token_2022"] }
+spl-token-2022 = { version = "7", features = ["no-entrypoint"] }
+spl-token-metadata-interface = "0.5"

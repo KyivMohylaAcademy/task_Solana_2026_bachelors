@@ -1,0 +1,32 @@
+{
+  "name": "cossack-business",
+  "version": "0.1.0",
+  "description": "Козацький бізнес — Solana blockchain game",
+  "scripts": {
+    "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
+    "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check",
+    "test": "anchor test",
+    "verify": "./scripts/run-local.sh",
+    "verify:build": "./scripts/run-local.sh --build-only",
+    "verify:demo": "./scripts/run-local.sh --demo",
+    "verify:win": "powershell -ExecutionPolicy Bypass -File scripts/run-local.ps1",
+    "verify:win:build": "powershell -ExecutionPolicy Bypass -File scripts/run-local.ps1 -BuildOnly",
+    "verify:win:demo": "powershell -ExecutionPolicy Bypass -File scripts/run-local.ps1 -Demo"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "^0.32.1",
+    "@solana/web3.js": "^1.95.0",
+    "@solana/spl-token": "^0.4.8",
+    "@metaplex-foundation/mpl-token-metadata": "^3.2.1"
+  },
+  "devDependencies": {
+    "@types/bn.js": "^5.1.0",
+    "@types/chai": "^4.3.0",
+    "@types/mocha": "^10.0.0",
+    "chai": "^4.3.0",
+    "mocha": "^10.0.0",
+    "prettier": "^3.0.0",
+    "ts-mocha": "^10.0.0",
+    "typescript": "^5.0.0"
+  }
+}
