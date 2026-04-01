@@ -147,5 +147,46 @@ tests/
   game-flow.test.ts
 ```
 
+## Як запустити
 
+### 1. Встановити JS-залежності
 
+```bash
+yarn install
+```
+
+### 2. Зібрати проєкт
+
+```bash
+cargo build
+anchor build
+```
+
+### 3. Запустити локальний валідатор
+
+```bash
+solana-test-validator -r
+```
+
+### 4. Запустити тести
+
+В окремому терміналі:
+
+```bash
+anchor test --skip-build --skip-local-validator
+```
+
+## Тести
+
+У проєкті є TypeScript тест `tests/game-flow.test.ts`, який покриває:
+- ініціалізацію конфігурації гри
+- перевірку доступу до mint
+- пошук ресурсів
+- cooldown 60 секунд
+- crafting предметів
+- продаж предметів
+- mint `MagicToken`
+
+## Примітка
+
+Program IDs у цьому README наведені для локального запуску. Для окремого деплою в інше середовище IDs можуть змінюватися.
