@@ -153,6 +153,26 @@ anchor test
 anchor build
 anchor deploy --provider.cluster devnet
 
+# Devnet deploy
+
+Program IDs (Devnet):
+
+search: 7g14skS542MdY4hGRcKsG2PxnEXGYVgZM92warZRVpgN  
+crafting: 4ggq4HGsAc7RPQmRmEeVWQqwFH89yZX6qxmmJe7bqyws  
+item_nft: B9KVF4Xg2hd9jYriYZbffVMuErWoqZLtgUsRtfsp5nXc  
+marketplace: 4S9WTq5powDHQtBjCKDZvJgUDHib7XxbUkMQvqm3Zm7A  
+resource_manager: FBF1oqkiWKFeANS37ndSjWUxn2ShQXbx1VGtr4vCNLy4  
+magic_token: BdKxvKMUpwL7Te2NbwVazkatyGUdzqmT9XuuDEhwqYb2  
+
+Explorer links:
+
+https://explorer.solana.com/address/7g14skS542MdY4hGRcKsG2PxnEXGYVgZM92warZRVpgN?cluster=devnet  
+https://explorer.solana.com/address/4ggq4HGsAc7RPQmRmEeVWQqwFH89yZX6qxmmJe7bqyws?cluster=devnet  
+https://explorer.solana.com/address/B9KVF4Xg2hd9jYriYZbffVMuErWoqZLtgUsRtfsp5nXc?cluster=devnet  
+https://explorer.solana.com/address/4S9WTq5powDHQtBjCKDZvJgUDHib7XxbUkMQvqm3Zm7A?cluster=devnet  
+https://explorer.solana.com/address/FBF1oqkiWKFeANS37ndSjWUxn2ShQXbx1VGtr4vCNLy4?cluster=devnet  
+https://explorer.solana.com/address/BdKxvKMUpwL7Te2NbwVazkatyGUdzqmT9XuuDEhwqYb2?cluster=devnet
+
 ---
 
 # Приклад використання 
