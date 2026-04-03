@@ -1,211 +1,338 @@
-# Гра "Козацький бізнес" — Версія для Solana
+# Козацький бізнес — Solana On-Chain Game
 
-## Введення
-
-Дане тестове завдання було підготовлено компанією WhiteBIT для студентів університету НаУКМА. Це завдання дає змогу компанії оцінити аналітичні, технічні та архітектурні навички кандидатів у екосистемі Solana.
+A fully on-chain game built on Solana using the Anchor framework. Players search for resources, craft unique NFT items, transfer them between wallets, and trade them on a decentralised marketplace for MagicToken currency.
 
 ---
 
-## Вимоги до коду
+## Program IDs (Configured; Devnet Deployment Pending)
 
-| Параметр | Вимога |
-|----------|--------|
-| Мова програмування | Rust |
-| Фреймворк | Anchor Framework (остання стабільна версія) |
-| Мережа для деплою | Solana Devnet |
-| Покриття тестами | 100% покриття всіх програм (через anchor test) |
-| Інструментарій | Anchor CLI, Solana CLI, TypeScript для скриптів |
-| Скрипти | Написані на TypeScript (використовуючи @coral-xyz/anchor) |
-| Документація | Коментарі у форматі Rust doc comments (///) |
-| README | Містить адреси всіх програм (Program ID), інструкції з деплою, приклади взаємодії |
-| Формат здачі | Посилання на Pull Request у репозиторії GitHub, викладене на Distedu |
+These are the program IDs configured in this workspace and used by local build/test flows. Devnet deployment is not yet confirmed on-chain.
 
-## Завдання: Гра "Козацький бізнес"
-
-### Базові ресурси (SPL Token-2022)
-
-У грі існує 6 базових ресурсів, реалізованих як SPL Token-2022 з розширенням MetadataPointer:
-
-| ID | Назва | Символ | Decimals |
-|----|-------|--------|----------|
-| 0 | Дерево | WOOD | 0 |
-| 1 | Залізо | IRON | 0 |
-| 2 | Золото | GOLD | 0 |
-| 3 | Шкіра | LEATHER | 0 |
-| 4 | Камінь | STONE | 0 |
-| 5 | Алмаз | DIAMOND | 0 |
-
-Примітка: Використовуйте decimals = 0, оскільки ресурси є цілими одиницями.
+| Program | Address |
+|---------|---------|
+| resource_manager | `FwRhimCPgRKjDSJ9io1r9r4AMGeXUdfzZqoqdYyjZpSt` |
+| magic_token | `4Y2EU2aWGKNfRZH5TzabeZcc8dmNELcxQt6SMEgYqLGk` |
+| item_nft | `5MHy1p3EFXXQXvJjBeqJfSVwKzi2qnGCVKkV3vBYt1d7` |
+| search | `2TLQQzxvsbNCSFL847pXGog5VYvQ9kvZVkSW25cKcQsA` |
+| crafting | `2sBgFj6GYAX5UAgnnYakKLnMMmtAjD7nF525kenqHxaP` |
+| marketplace | `C36bEqBzp8XSQpLxPdbX2fphsnNMibKJZpAvhtB5GGmB` |
 
 ---
 
-### Унікальні предмети (NFT через Metaplex)
+## Architecture
 
-Гравці можуть об'єднувати ресурси та створювати унікальні предмети як NFT (стандарт Metaplex):
+The game comprises six inter-dependent Anchor programs communicating via CPI:
 
-| Предмет | Рецепт |
-|---------|--------|
-| Шабля козака | 3× Залізо + 1× Дерево + 1× Шкіра |
-| Посох старійшини | 2× Дерево + 1× Золото + 1× Алмаз |
-| Броня характерника (опціонально) | 4× Шкіра + 2× Залізо + 1× Золото |
-| Бойовий браслет (опціонально) | 4× Залізо + 2× Золото + 2× Алмаз |
+```
+┌──────────────┐       ┌──────────────────┐
+│    search    │──CPI──▶ resource_manager │──mint Token-2022 resources
+└──────────────┘       └──────────────────┘
 
----
+┌──────────────┐       ┌──────────────────┐
+│   crafting   │──CPI──▶ resource_manager │──burn recipe resources
+│              │──CPI──▶     item_nft     │──mint NFT item
+└──────────────┘       └──────────────────┘
 
-## Механіка безпеки та доступу
+┌──────────────┐       ┌──────────────────┐
+│ marketplace  │──CPI──▶     item_nft     │──burn NFT or transfer escrowed NFT
+│              │──CPI──▶   magic_token    │──mint MagicToken reward
+└──────────────┘       └──────────────────┘
+```
 
-### SPL Token-2022 / NFT (Metaplex)
+### Program Responsibilities
 
-- Створення токенів (ресурсів) можливе лише через програми Crafting або Search.
-- Прямий мінтинг/спалення через базові Token Accounts — заборонено.
-- Контроль доступу реалізується через PDA (Program Derived Addresses) та перевірку підписантів.
+| Program | Role |
+|---------|------|
+| **resource_manager** | Manages `GameConfig`, creates the 6 Token-2022 resource mints with `MetadataPointer`, and exposes CPI-gated mint/burn endpoints |
+| **magic_token** | Creates a single Token-2022 MagicToken mint; CPI-gated minting callable only by `marketplace` |
+| **item_nft** | Mints Metaplex NFT items, stores `ItemMetadata`, supports player-to-player transfer, and allows CPI-gated burn/escrow release |
+| **search** | Player-facing program for cooldown-based resource foraging; mints exactly 3 resources through `resource_manager` CPI |
+| **crafting** | Validates official recipes, burns resources via `resource_manager` CPI, and mints NFT items via `item_nft` CPI |
+| **marketplace** | Supports instant sell flow (burn NFT → receive MagicToken), plus P2P list/buy flow in escrow for MagicToken |
 
-### Спалення NFT
+### On-Chain Accounts (PDAs)
 
-- Спалення NFT можливе тільки під час продажу предметів у програмі Marketplace.
-- Прямий burn через Token Program — заборонено (контролюється через PDA authority).
-
----
-
-## Механіка MagicToken (SPL Token-2022)
-
-- Токени MagicToken можна отримати лише через продаж предметів у програмі Marketplace.
-- Прямий мінтинг через Token Program — заборонено.
-- Мінт викликається виключно з програми Marketplace через CPI (Cross-Program Invocation).
-- Отримані MagicToken надходять на токен-акаунт гравця після успішного продажу предмета.
-
----
-
-## Механіка Crafting / Search
-
-### Пошук ресурсів (Search Program)
-
-- Гравець може запускати пошук ресурсів раз на 60 секунд.
-- Пошук генерує 3 випадкових ресурси (SPL Token-2022), які надходять на токен-акаунти гравця.
-- Для реалізації таймера використовується он-чейн облік часу в PDA-акаунті гравця.
-
-### Створення предметів (Crafting Program)
-
-Для створення предмета (NFT) через крафт, гравець повинен:
-1. Мати необхідну кількість ресурсів на своїх токен-акаунтах.
-2. Надати підпис транзакції.
-
-Під час крафту:
-- Ресурси спалюються (burn через CPI до Token-2022 Program).
-- Створюється предмет (NFT) з унікальним mint address.
-- NFT передається на акаунт гравця.
-
-Створені предмети можна:
-- Продавати на Marketplace
-- Передавати іншим гравцям (standard NFT transfer)
-
----
-
-## Механіка Marketplace
-
-- Гравці можуть продавати предмети (NFT) за MagicToken.
-- Після купівлі предмета:
-  - NFT спалюється (burn через CPI).
-  - Продавець отримує відповідну кількість MagicToken на свій токен-акаунт.
-  - Покупець отримує NFT (або воно спалюється, залежно від логіки — уточнити).
-
----
-
-## Архітектура програм
-
-### Обов'язкові програми (Programs)
-
-| Програма | Призначення |
-|----------|-------------|
-| resource_manager | Керування мінтом/спаленням ресурсів (SPL Token-2022) |
-| item_nft | Керування створенням NFT-предметів (Metaplex) |
-| crafting | Логіка крафту предметів з ресурсів |
-| search | Логіка пошуку ресурсів з таймером |
-| marketplace | Купівля/продаж предметів за MagicToken |
-| magic_token | Програма для мінту MagicToken (тільки через Marketplace) |
-
-### Структура акаунтів (PDA)
-
-```rust
-// Гравець (Player Account)
-#[account]
-pub struct Player {
-    pub owner: Pubkey,
-    pub last_search_timestamp: i64,
-    pub bump: u8,
-}
-
-// Налаштування гри (GameConfig Account)
-#[account]
-pub struct GameConfig {
-    pub admin: Pubkey,
-    pub resource_mints: [Pubkey; 6],
-    pub magic_token_mint: Pubkey,
-    pub item_prices: [u64; 4],
-    pub bump: u8,
-}
-
-// Дані предмета (ItemMetadata Account)
-#[account]
-pub struct ItemMetadata {
-    pub item_type: u8,
-    pub owner: Pubkey,
-    pub mint: Pubkey,
-    pub bump: u8,
-}
+```text
+GameConfig            — seeds: ["game-config"]
+ResourceAuthority     — seeds: ["resource-authority"]
+ResourceMint          — seeds: ["resource-mint", resource_index]
+Player                — seeds: ["player", player_pubkey]
+SearchAuthority       — seeds: ["search-authority"]
+CraftingAuthority     — seeds: ["crafting-authority"]
+ItemAuthority         — seeds: ["item-authority"]
+ItemMetadata          — seeds: ["item-metadata", nft_mint]
+MarketplaceAuthority  — seeds: ["marketplace-authority"]
+Listing               — seeds: ["listing", nft_mint]
+MagicAuthority        — seeds: ["magic-authority"]
+MagicTokenMint        — seeds: ["magic-token-mint"]
 ```
 
 ---
 
-## Вимоги до тестування
+## Resources (SPL Token-2022)
 
-- 100% покриття всіх програм через anchor test.
-- Використовувати Solana Program Test для локального тестування.
-- Тести мають покривати:
-  - Мінтинг/спалення ресурсів
-  - Створення NFT через крафт
-  - Таймер пошуку (60 секунд)
-  - Продаж/купівля на Marketplace
-  - Мінтинг MagicToken тільки через Marketplace
-  - Перевірку прав доступу (PDA authority)
+All resource mints are SPL Token-2022, have `decimals = 0`, are PDA-controlled, and store metadata through the `MetadataPointer` extension.
 
-## Критерії оцінювання
+| ID | Name | Symbol | Decimals |
+|----|------|--------|----------|
+| 0 | WOOD | WOOD | 0 |
+| 1 | IRON | IRON | 0 |
+| 2 | GOLD | GOLD | 0 |
+| 3 | LEATHER | LEATHER | 0 |
+| 4 | STONE | STONE | 0 |
+| 5 | DIAMOND | DIAMOND | 0 |
 
-| Критерій | Вага |
-|----------|------|
-| Архітектура програм | 25% |
-| Безпека (PDA, authority checks) | 25% |
-| Покриття тестами | 20% |
-| Якість коду (Rust best practices) | 15% |
-| Документація (README, коментарі) | 10% |
-| Інновації/оптимізація | 5% |
+## Crafting Recipes
 
----
+| Item | Wood | Iron | Gold | Leather | Stone | Diamond |
+|------|------|------|------|---------|-------|---------|
+| Шабля козака | 1 | 3 | 0 | 1 | 0 | 0 |
+| Посох старійшини | 2 | 0 | 1 | 0 | 0 | 1 |
+| Броня характерника | 0 | 2 | 1 | 4 | 0 | 0 |
+| Бойовий браслет | 0 | 4 | 2 | 0 | 0 | 2 |
 
-## Корисні ресурси
+## MagicToken Prices
 
-- [Anchor Documentation](https://www.anchor-lang.com/)
-- [Solana Developer Docs](https://solana.com/developers)
-- [SPL Token-2022 Docs](https://spl.solana.com/token-2022)
-- [Metaplex Token Metadata](https://developers.metaplex.com/token-metadata)
-- [Solana Program Library](https://github.com/solana-labs/solana-program-library)
+| Item | Price (MagicToken) |
+|------|--------------------|
+| Шабля козака | 100 |
+| Посох старійшини | 200 |
+| Броня характерника | 300 |
+| Бойовий браслет | 400 |
 
 ---
 
-## Здача завдання
+## Prerequisites
 
-1. Створіть pull request в цьому репозиторії на GitHub.
-2. Додайте всі вихідні коди, тести, скрипти та README.
-3. Створіть Pull Request з описом реалізації.
-4. Відправте посилання на PR через Distedu.
+- **Rust** with Solana SBF support
+- **Solana CLI** `1.18.x`
+- **Anchor CLI** `0.30.1`
+- **Node.js**
+- **npm**
+- **Git Bash on Windows** is recommended for the `anchor test` helper flow
+
+## Setup
+
+```bash
+# Install JS dependencies
+npm install
+
+# TypeScript typecheck
+npx tsc --noEmit
+
+# Build all programs
+anchor build
+```
+
+On this Windows workspace, the safer helper build is:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/anchor-build.ps1
+```
 
 ---
 
-## Важливі зауваження
+## Running Tests
 
-- Не використовуйте Solidity або EVM-інструменти.
-- Всі програми мають бути деплоєні на Solana Devnet.
-- MagicToken може бути замінений на будь-який інший SPL Token для тестування.
-- Таймер 60 секунд має бути реалізований он-чейн (через PDA з timestamp).
-- Всі транзакції мають бути підписані користувачем (owner check).
+The integration suite covers all six programs: initialization, player registration, resource searching, crafting success/failure, NFT transfer, marketplace sell flow, marketplace purchase flow, and security restrictions around mint authorities and CPI gates.
 
+```bash
+anchor test
+```
+
+Windows-safe helper:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/anchor-test.ps1
+```
+
+For the full local validator + deploy + Mocha flow:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/run-local-tests.ps1
+```
+
+This flow will:
+1. Build all six programs
+2. Sync deployable `.so` artifacts
+3. Start `solana-test-validator`
+4. Deploy all six programs locally
+5. Run the integration test suite
+
+### Test Files
+
+| File | Scope |
+|------|-------|
+| `tests/game.spec.ts` | End-to-end integration coverage for all 6 programs and all required flows |
+| `tests/helpers/game.ts` | Shared PDAs, program IDs, token helpers, and test utilities |
+
+---
+
+## Deploy to Devnet
+
+### Automated (recommended on Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/deploy-anchor.ps1 -Cluster devnet
+```
+
+The script will:
+1. Run the workspace build helper
+2. Sync deployable artifacts into `target/deploy`
+3. Run `anchor deploy --provider.cluster devnet`
+
+### Manual
+
+```bash
+# 1. Switch to devnet
+solana config set --url devnet
+
+# 2. Check wallet balance
+solana balance --url devnet
+
+# 3. Build
+anchor build
+
+# 4. Deploy
+anchor deploy --provider.cluster devnet
+
+# 5. Initialize on-chain state
+npm run script:init-game
+```
+
+### Current Devnet Status
+
+Devnet deployment has **not** been confirmed yet.
+
+What was already attempted:
+
+- `solana balance --url devnet` returned `0 SOL`
+- `solana airdrop 2 --url devnet` failed due to rate limiting
+- `anchor deploy --provider.cluster devnet` failed because the configured wallet had insufficient funds
+
+Current concrete blocker:
+
+- the wallet `3WvgRPYnLowa1tow6ogCQrZpGxx3kVpeSuuenS9zfNjn` needs at least `1.68596952 SOL` plus transaction fee on Devnet
+
+No fake devnet transaction signatures or fake deployed addresses are included in this README.
+
+---
+
+## Interaction Examples
+
+### Initialize the Game
+
+```bash
+npm run script:init-game
+```
+
+This creates:
+- the Token-2022 MagicToken mint
+- the six Token-2022 resource mints
+- the `GameConfig` PDA
+
+### Register a Player
+
+```bash
+npm run script:create-player
+```
+
+This creates the player's `Player` PDA and pre-creates resource token accounts.
+
+### Search for Resources
+
+```bash
+npm run script:search
+```
+
+Each search:
+- mints exactly 3 resources
+- enforces a strict 60 second on-chain cooldown
+
+### Craft an Item
+
+```bash
+npm run script:craft -- saber
+npm run script:craft -- staff
+npm run script:craft -- armor
+npm run script:craft -- bracelet
+```
+
+### Transfer an NFT to Another Player
+
+```bash
+npm run script:transfer -- <ITEM_MINT> <RECIPIENT_PUBKEY>
+```
+
+### Sell an Item Instantly
+
+```bash
+npm run script:sell -- <ITEM_MINT>
+```
+
+This burns the NFT through marketplace logic and mints MagicToken through CPI.
+
+### List and Buy an Item in P2P Marketplace
+
+```bash
+npm run script:list -- <ITEM_MINT>
+npm run script:buy -- <ITEM_MINT> <SELLER_PUBKEY>
+```
+
+---
+
+## Security Model
+
+- **PDA-only authorities** — users are never mint authorities for resources, NFTs, or MagicToken
+- **Token-2022 resource control** — resource minting is only possible through `search -> resource_manager`; resource burning is only possible through `crafting -> resource_manager`
+- **CPI-gated NFT lifecycle** — item NFTs are minted only by `crafting -> item_nft`; NFT burn is allowed only by `marketplace -> item_nft`
+- **Marketplace purchase safety** — listed NFTs move into marketplace escrow and are released only through marketplace logic
+- **MagicToken restriction** — MagicToken is minted only through `marketplace -> magic_token`
+- **Signer and ownership checks** — player actions require the player signature; token accounts and metadata ownership are validated on-chain
+- **Cooldown enforcement** — `search` stores `last_search_timestamp` inside the `Player` PDA and rejects early searches
+- **Cross-program authority checks** — foreign PDAs are validated against the correct calling program ID before CPI-protected actions are honored
+
+---
+
+## Project Structure
+
+```text
+solana-anchor/
+├── Anchor.toml
+├── Cargo.toml
+├── package.json
+├── tsconfig.json
+├── libraries/
+│   └── game_common/
+├── programs/
+│   ├── resource_manager/
+│   ├── magic_token/
+│   ├── item_nft/
+│   ├── search/
+│   ├── crafting/
+│   └── marketplace/
+├── scripts/
+│   ├── anchor-build.ps1
+│   ├── anchor-test.ps1
+│   ├── deploy-anchor.ps1
+│   ├── run-local-tests.ps1
+│   ├── sync-sbf-artifacts.ps1
+│   ├── init-game.ts
+│   ├── create-player.ts
+│   ├── search-resources.ts
+│   ├── craft-item.ts
+│   ├── sell-item.ts
+│   ├── list-item.ts
+│   ├── buy-item.ts
+│   └── transfer-item.ts
+└── tests/
+    ├── game.spec.ts
+    └── helpers/
+        └── game.ts
+```
+
+---
+
+## License
+
+No separate license file is currently included in this workspace.

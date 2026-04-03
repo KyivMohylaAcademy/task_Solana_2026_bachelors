@@ -1,0 +1,15 @@
+target/
+.anchor/
+.program-targets/
+.anchor-build-target/
+.anchor-build-target*/
+.anchor-test-target/
+.anchor-test-target*/
+.idea/
+.vscode/
+node_modules/
+test-ledger/
+dist/
+coverage/
+*.log
+.DS_Store
