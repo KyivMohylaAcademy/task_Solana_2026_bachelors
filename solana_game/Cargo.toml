@@ -1,6 +1,7 @@
 [workspace]
 members = [
-    "programs/*"
+    "programs/*",
+    "packages/game-shared",
 ]
 resolver = "2"
 

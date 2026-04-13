@@ -1,0 +1,8 @@
+[package]
+name = "game-shared"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anchor-lang = "1.0.0"
+anchor-spl = { version = "1.0.0", features = ["token_2022"] }

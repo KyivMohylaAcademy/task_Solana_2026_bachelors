@@ -1,12 +1,21 @@
-// Migrations are an early feature. Currently, they're nothing more than this
-// single deploy script that's invoked from the CLI, injecting a provider
-// configured from the workspace's Anchor.toml.
-
 import * as anchor from "@coral-xyz/anchor";
+import { SystemProgram } from "@solana/web3.js";
+
+import { findGameConfig } from "../tests/helpers/pdas";
 
 module.exports = async function (provider: anchor.AnchorProvider) {
-  // Configure client to use the provider.
   anchor.setProvider(provider);
 
-  // Add your deploy script here.
+  const rmProgram = anchor.workspace.ResourceManager as any;
+  const [gameConfigPda] = findGameConfig();
+
+  await rmProgram.methods.initializeGame()
+    .accounts({
+      admin: provider.wallet.publicKey,
+      gameConfig: gameConfigPda,
+      systemProgram: SystemProgram.programId,
+    })
+    .rpc();
+
+  console.log("GameConfig initialized:", gameConfigPda.toBase58());
 };
