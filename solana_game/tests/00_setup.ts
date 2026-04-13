@@ -124,24 +124,24 @@ before("global: init provider, create mints, bootstrap game", async () => {
   );
 
   await ctx.rmProgram.methods.initializeGame()
-    .accounts({ admin: ctx.admin.publicKey, gameConfig: ctx.gameConfigPda, systemProgram: SystemProgram.programId })
+    .accounts({ admin: ctx.admin.publicKey })
     .signers([ctx.admin])
     .rpc();
 
   await ctx.rmProgram.methods.registerPrograms(SEARCH_ID, CRAFTING_ID, MARKETPLACE_ID)
-    .accounts({ admin: ctx.admin.publicKey, gameConfig: ctx.gameConfigPda })
+    .accounts({ admin: ctx.admin.publicKey })
     .signers([ctx.admin])
     .rpc();
 
   for (let i = 0; i < 6; i++) {
     await ctx.rmProgram.methods.registerResourceMint(i)
-      .accounts({ admin: ctx.admin.publicKey, gameConfig: ctx.gameConfigPda, mint: ctx.resourceMints[i] })
+      .accounts({ admin: ctx.admin.publicKey, mint: ctx.resourceMints[i] })
       .signers([ctx.admin])
       .rpc();
   }
 
   await ctx.rmProgram.methods.registerMagicTokenMint()
-    .accounts({ admin: ctx.admin.publicKey, gameConfig: ctx.gameConfigPda, mint: ctx.magicTokenMint })
+    .accounts({ admin: ctx.admin.publicKey, mint: ctx.magicTokenMint })
     .signers([ctx.admin])
     .rpc();
 

@@ -1,5 +1,4 @@
 import * as anchor from "@coral-xyz/anchor";
-import * as splToken from "@solana/spl-token";
 import { assert } from "chai";
 import { Keypair, PublicKey } from "@solana/web3.js";
 
@@ -39,7 +38,7 @@ describe("resource_manager", () => {
   it("updateItemPrices: admin can update prices", async () => {
     const newPrices = [100, 200, 300, 400];
     await ctx.rmProgram.methods.updateItemPrices(newPrices.map((p) => new anchor.BN(p)))
-      .accounts({ admin: ctx.admin.publicKey, gameConfig: ctx.gameConfigPda })
+      .accounts({ admin: ctx.admin.publicKey })
       .signers([ctx.admin])
       .rpc();
 
@@ -47,7 +46,7 @@ describe("resource_manager", () => {
     assert.deepEqual((cfg.itemPrices as anchor.BN[]).map((p: anchor.BN) => p.toNumber()), newPrices);
 
     await ctx.rmProgram.methods.updateItemPrices([10, 15, 20, 25].map((p) => new anchor.BN(p)))
-      .accounts({ admin: ctx.admin.publicKey, gameConfig: ctx.gameConfigPda })
+      .accounts({ admin: ctx.admin.publicKey })
       .signers([ctx.admin])
       .rpc();
   });
@@ -55,7 +54,7 @@ describe("resource_manager", () => {
   it("updateItemPrices: non-admin is rejected with NotAdmin", async () => {
     try {
       await ctx.rmProgram.methods.updateItemPrices([99, 99, 99, 99].map((p) => new anchor.BN(p)))
-        .accounts({ admin: ctx.player.publicKey, gameConfig: ctx.gameConfigPda })
+        .accounts({ admin: ctx.player.publicKey })
         .signers([ctx.player])
         .rpc();
       assert.fail("expected NotAdmin error");
@@ -67,7 +66,7 @@ describe("resource_manager", () => {
   it("registerPrograms: non-admin is rejected with NotAdmin", async () => {
     try {
       await ctx.rmProgram.methods.registerPrograms(PublicKey.default, PublicKey.default, PublicKey.default)
-        .accounts({ admin: ctx.player.publicKey, gameConfig: ctx.gameConfigPda })
+        .accounts({ admin: ctx.player.publicKey })
         .signers([ctx.player])
         .rpc();
       assert.fail("expected NotAdmin error");
@@ -86,11 +85,9 @@ describe("resource_manager", () => {
       await ctx.rmProgram.methods.mintResource(0, new anchor.BN(1))
         .accounts({
           callerAuthority: fakeAuth.publicKey,
-          gameConfig: ctx.gameConfigPda,
           mintAuthority: mintAuth,
           mint: ctx.resourceMints[0],
           recipientAta: ctx.playerResourceAtas[0],
-          tokenProgram: splToken.TOKEN_2022_PROGRAM_ID,
         })
         .signers([fakeAuth])
         .rpc();
@@ -110,10 +107,8 @@ describe("resource_manager", () => {
         .accounts({
           callerAuthority: fakeAuth.publicKey,
           player: ctx.player.publicKey,
-          gameConfig: ctx.gameConfigPda,
           mint: ctx.resourceMints[0],
           fromAta: ctx.playerResourceAtas[0],
-          tokenProgram: splToken.TOKEN_2022_PROGRAM_ID,
         })
         .signers([fakeAuth, ctx.player])
         .rpc();
@@ -126,7 +121,7 @@ describe("resource_manager", () => {
   it("registerResourceMint: invalid type (>5) is rejected with InvalidResourceType", async () => {
     try {
       await ctx.rmProgram.methods.registerResourceMint(6)
-        .accounts({ admin: ctx.admin.publicKey, gameConfig: ctx.gameConfigPda, mint: ctx.resourceMints[0] })
+        .accounts({ admin: ctx.admin.publicKey, mint: ctx.resourceMints[0] })
         .signers([ctx.admin])
         .rpc();
       assert.fail("expected InvalidResourceType");

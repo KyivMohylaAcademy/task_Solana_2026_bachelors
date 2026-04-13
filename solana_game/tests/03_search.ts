@@ -72,13 +72,12 @@ describe("search", () => {
     const attacker = Keypair.generate();
     await airdrop(connection, attacker.publicKey, 2e9);
 
-    const [playerPda] = findPlayerPda(ctx.player.publicKey);
     const { slot, timestamp } = await readClock(connection);
     const resources = predictResources(slot, timestamp, ctx.player.publicKey);
 
     try {
       await ctx.srProgram.methods.searchResources()
-        .accounts({ owner: attacker.publicKey, player: playerPda })
+        .accounts({ owner: attacker.publicKey })
         .remainingAccounts(buildSearchRemAccounts(resources, ctx.resourceMints, ctx.playerResourceAtas))
         .signers([attacker])
         .rpc();

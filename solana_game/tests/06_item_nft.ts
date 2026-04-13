@@ -4,7 +4,6 @@ import { assert } from "chai";
 import { Keypair } from "@solana/web3.js";
 import { ItemNft } from "../target/types/item_nft";
 
-import { findItemMetadata } from "./helpers/pdas";
 import { airdrop } from "./helpers/utils";
 import { ctx } from "./helpers/ctx";
 
@@ -15,15 +14,11 @@ describe("item_nft", () => {
     const fakeAuth = Keypair.generate();
     await airdrop(connection, fakeAuth.publicKey, 1e9);
 
-    const [itemMetaPda] = findItemMetadata(ctx.nftMintElderStaff.publicKey);
-
     try {
       await inProgram.methods.updateItemOwner(fakeAuth.publicKey)
         .accounts({
           callerAuthority: fakeAuth.publicKey,
-          gameConfig: ctx.gameConfigPda,
           mint: ctx.nftMintElderStaff.publicKey,
-          itemMetadata: itemMetaPda,
         })
         .signers([fakeAuth])
         .rpc();

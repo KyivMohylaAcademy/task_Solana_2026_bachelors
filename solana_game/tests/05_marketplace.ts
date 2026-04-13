@@ -14,19 +14,18 @@ describe("marketplace", () => {
   it("list_item: seller escrows NFT into Listing PDA", async () => {
     const connection = anchor.AnchorProvider.env().connection;
     const [listingPda] = findListing(ctx.nftMint.publicKey);
-    const [itemMetaPda] = findItemMetadata(ctx.nftMint.publicKey);
 
-    const sellerNftAta = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint.publicKey, ctx.player.publicKey, false, splToken.TOKEN_PROGRAM_ID
-    );
+    await ctx.mpProgram.methods.listItem()
+      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint.publicKey })
+      .signers([ctx.player])
+      .rpc({ commitment: "confirmed" });
+
     const escrowNftAta = splToken.getAssociatedTokenAddressSync(
       ctx.nftMint.publicKey, listingPda, true, splToken.TOKEN_PROGRAM_ID
     );
-
-    await ctx.mpProgram.methods.listItem()
-      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint.publicKey, itemMetadata: itemMetaPda, listing: listingPda, sellerNftAta, escrowNftAta })
-      .signers([ctx.player])
-      .rpc({ commitment: "confirmed" });
+    const sellerNftAta = splToken.getAssociatedTokenAddressSync(
+      ctx.nftMint.publicKey, ctx.player.publicKey, false, splToken.TOKEN_PROGRAM_ID
+    );
 
     const escrowAcc = await splToken.getAccount(connection, escrowNftAta, "confirmed", splToken.TOKEN_PROGRAM_ID);
     assert.equal(Number(escrowAcc.amount), 1, "escrow should hold 1 NFT");
@@ -40,24 +39,24 @@ describe("marketplace", () => {
     const connection = anchor.AnchorProvider.env().connection;
     const [listingPda] = findListing(ctx.nftMint.publicKey);
     const [magicMintAuthPda] = findMagicMintAuth();
-    const [itemMetaPda] = findItemMetadata(ctx.nftMint.publicKey);
 
-    const escrowNftAta = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint.publicKey, listingPda, true, splToken.TOKEN_PROGRAM_ID
-    );
     const buyerNftAta = splToken.getAssociatedTokenAddressSync(
       ctx.nftMint.publicKey, ctx.buyer.publicKey, false, splToken.TOKEN_PROGRAM_ID
     );
     const sellerMagicAta = splToken.getAssociatedTokenAddressSync(
       ctx.magicTokenMint, ctx.player.publicKey, false, splToken.TOKEN_2022_PROGRAM_ID
     );
+    const escrowNftAta = splToken.getAssociatedTokenAddressSync(
+      ctx.nftMint.publicKey, listingPda, true, splToken.TOKEN_PROGRAM_ID
+    );
 
     await ctx.mpProgram.methods.buyItem()
       .accounts({
-        buyer: ctx.buyer.publicKey, seller: ctx.player.publicKey, listing: listingPda,
-        nftMint: ctx.nftMint.publicKey, escrowNftAta, buyerNftAta, sellerMagicAta,
-        magicMintAuthority: magicMintAuthPda, magicTokenMint: ctx.magicTokenMint, itemMetadata: itemMetaPda,
-      })
+        buyer: ctx.buyer.publicKey, seller: ctx.player.publicKey,
+        nftMint: ctx.nftMint.publicKey, magicTokenMint: ctx.magicTokenMint,
+        listing: listingPda, escrowNftAta, buyerNftAta,
+        sellerMagicAta, magicMintAuthority: magicMintAuthPda,
+      } as any)
       .signers([ctx.buyer])
       .rpc({ commitment: "confirmed" });
 
@@ -74,24 +73,15 @@ describe("marketplace", () => {
   it("buy_item (re-sell): buyer re-lists after owner update; listing closes on second purchase", async () => {
     const connection = anchor.AnchorProvider.env().connection;
     const [itemMetaPda] = findItemMetadata(ctx.nftMint.publicKey);
-    const [magicMintAuthPda] = findMagicMintAuth();
 
     const meta = await (anchor.workspace.ItemNft as Program<ItemNft>).account.itemMetadata.fetch(itemMetaPda);
     assert.ok((meta.owner as PublicKey).equals(ctx.buyer.publicKey), "item_metadata.owner should be buyer after purchase");
 
     const [newListingPda] = findListing(ctx.nftMint.publicKey);
-    const buyerNftAta = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint.publicKey, ctx.buyer.publicKey, false, splToken.TOKEN_PROGRAM_ID
-    );
-    const escrowNftAta = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint.publicKey, newListingPda, true, splToken.TOKEN_PROGRAM_ID
-    );
+    const [magicMintAuthPda] = findMagicMintAuth();
 
     await ctx.mpProgram.methods.listItem()
-      .accounts({
-        seller: ctx.buyer.publicKey, nftMint: ctx.nftMint.publicKey, itemMetadata: itemMetaPda,
-        listing: newListingPda, sellerNftAta: buyerNftAta, escrowNftAta,
-      })
+      .accounts({ seller: ctx.buyer.publicKey, nftMint: ctx.nftMint.publicKey })
       .signers([ctx.buyer])
       .rpc({ commitment: "confirmed" });
 
@@ -99,17 +89,20 @@ describe("marketplace", () => {
       connection, ctx.admin, ctx.nftMint.publicKey, ctx.admin.publicKey,
       { commitment: "confirmed" }, splToken.TOKEN_PROGRAM_ID
     );
+    const escrowNftAta = splToken.getAssociatedTokenAddressSync(
+      ctx.nftMint.publicKey, newListingPda, true, splToken.TOKEN_PROGRAM_ID
+    );
     const buyerMagicAta = splToken.getAssociatedTokenAddressSync(
       ctx.magicTokenMint, ctx.buyer.publicKey, false, splToken.TOKEN_2022_PROGRAM_ID
     );
 
     await ctx.mpProgram.methods.buyItem()
       .accounts({
-        buyer: ctx.admin.publicKey, seller: ctx.buyer.publicKey, listing: newListingPda,
-        nftMint: ctx.nftMint.publicKey, escrowNftAta, buyerNftAta: adminNftAta,
-        sellerMagicAta: buyerMagicAta, magicMintAuthority: magicMintAuthPda, magicTokenMint: ctx.magicTokenMint,
-        itemMetadata: itemMetaPda,
-      })
+        buyer: ctx.admin.publicKey, seller: ctx.buyer.publicKey,
+        nftMint: ctx.nftMint.publicKey, magicTokenMint: ctx.magicTokenMint,
+        listing: newListingPda, escrowNftAta, buyerNftAta: adminNftAta,
+        sellerMagicAta: buyerMagicAta, magicMintAuthority: magicMintAuthPda,
+      } as any)
       .signers([ctx.admin])
       .rpc({ commitment: "confirmed" });
 
@@ -131,7 +124,7 @@ describe("marketplace", () => {
     );
 
     ctx.nftMint2 = Keypair.generate();
-    const { remainingAccounts, crafterNftAta: playerNftAta2, itemMetaPda: itemMetaPda2 } = buildCraftRemAccounts(ctx.nftMint2, 0);
+    const { remainingAccounts, crafterNftAta: playerNftAta2 } = buildCraftRemAccounts(ctx.nftMint2, 0);
 
     await ctx.crProgram.methods.craftItem(0, "https://game.example.com/saber2.json")
       .accounts({ player: ctx.player.publicKey, metadataProgram: MPL_METADATA_ID })
@@ -141,26 +134,20 @@ describe("marketplace", () => {
       .rpc({ commitment: "confirmed" });
 
     const [listingPda2] = findListing(ctx.nftMint2.publicKey);
-    const escrowNftAta2 = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint2.publicKey, listingPda2, true, splToken.TOKEN_PROGRAM_ID
-    );
 
     await ctx.mpProgram.methods.listItem()
-      .accounts({
-        seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey, itemMetadata: itemMetaPda2,
-        listing: listingPda2, sellerNftAta: playerNftAta2, escrowNftAta: escrowNftAta2,
-      })
+      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey })
       .signers([ctx.player])
       .rpc({ commitment: "confirmed" });
 
+    const escrowNftAta2 = splToken.getAssociatedTokenAddressSync(
+      ctx.nftMint2.publicKey, listingPda2, true, splToken.TOKEN_PROGRAM_ID
+    );
     const escrowAccBefore = await splToken.getAccount(connection, escrowNftAta2, "confirmed", splToken.TOKEN_PROGRAM_ID);
     assert.equal(Number(escrowAccBefore.amount), 1, "escrow has NFT");
 
     await ctx.mpProgram.methods.delistItem()
-      .accounts({
-        seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey, listing: listingPda2,
-        escrowNftAta: escrowNftAta2, sellerNftAta: playerNftAta2,
-      })
+      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey })
       .signers([ctx.player])
       .rpc({ commitment: "confirmed" });
 
@@ -172,23 +159,14 @@ describe("marketplace", () => {
   });
 
   it("list_item: listing the same NFT twice is rejected (Listing PDA already exists)", async () => {
-    const [listingPda2] = findListing(ctx.nftMint2.publicKey);
-    const [itemMetaPda2] = findItemMetadata(ctx.nftMint2.publicKey);
-    const playerNftAta2 = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint2.publicKey, ctx.player.publicKey, false, splToken.TOKEN_PROGRAM_ID
-    );
-    const escrowNftAta2 = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint2.publicKey, listingPda2, true, splToken.TOKEN_PROGRAM_ID
-    );
-
     await ctx.mpProgram.methods.listItem()
-      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey, itemMetadata: itemMetaPda2, listing: listingPda2, sellerNftAta: playerNftAta2, escrowNftAta: escrowNftAta2 })
+      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey })
       .signers([ctx.player])
       .rpc({ commitment: "confirmed" });
 
     try {
       await ctx.mpProgram.methods.listItem()
-        .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey, itemMetadata: itemMetaPda2, listing: listingPda2, sellerNftAta: playerNftAta2, escrowNftAta: escrowNftAta2 })
+        .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey })
         .signers([ctx.player])
         .rpc();
       assert.fail("expected error: Listing PDA already initialized");
@@ -197,34 +175,21 @@ describe("marketplace", () => {
     }
 
     await ctx.mpProgram.methods.delistItem()
-      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey, listing: listingPda2, escrowNftAta: escrowNftAta2, sellerNftAta: playerNftAta2 })
+      .accounts({ seller: ctx.player.publicKey, nftMint: ctx.nftMint2.publicKey })
       .signers([ctx.player])
       .rpc({ commitment: "confirmed" });
   });
 
   it("list_item: rejected with NotOwner when caller is not the item_metadata owner", async () => {
     const connection = anchor.AnchorProvider.env().connection;
-    const [itemMetaPda2] = findItemMetadata(ctx.nftMint2.publicKey);
-    const [listingPda2]  = findListing(ctx.nftMint2.publicKey);
-
-    const buyerNftAta2 = await splToken.createAssociatedTokenAccountIdempotent(
+    await splToken.createAssociatedTokenAccountIdempotent(
       connection, ctx.buyer, ctx.nftMint2.publicKey, ctx.buyer.publicKey,
       { commitment: "confirmed" }, splToken.TOKEN_PROGRAM_ID
-    );
-    const escrowNftAta2 = splToken.getAssociatedTokenAddressSync(
-      ctx.nftMint2.publicKey, listingPda2, true, splToken.TOKEN_PROGRAM_ID
     );
 
     try {
       await ctx.mpProgram.methods.listItem()
-        .accounts({
-          seller: ctx.buyer.publicKey,
-          nftMint: ctx.nftMint2.publicKey,
-          itemMetadata: itemMetaPda2,
-          listing: listingPda2,
-          sellerNftAta: buyerNftAta2,
-          escrowNftAta: escrowNftAta2,
-        })
+        .accounts({ seller: ctx.buyer.publicKey, nftMint: ctx.nftMint2.publicKey })
         .signers([ctx.buyer])
         .rpc();
       assert.fail("expected NotOwner");
